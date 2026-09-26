@@ -1,0 +1,32 @@
+:root {
+  --daylight: #F7F9FC;
+  --paper: #FFFFFF;
+  --ink: #14213D;
+  --slate: #5A6478;
+  --lagoon: #0F7C8A;
+  --marigold: #F6B82E;
+  --lilac: #EEF0FD;
+  --mint: #E6F4F1;
+  --hairline: #E3E8F0;
+  --success: #17774A;
+  --warning: #8F5A0A;
+  --danger: #C93C3C;
+
+  /* product spines */
+  --spine-ebook: #0F7C8A;
+  --spine-template: #F6B82E;
+  --spine-course: #EE6C57;
+  --spine-dataset: #6F63E0;
+  --spine-software: #3FA36B;
+  --spine-prompts: #3B9AE1;
+  --spine-design: #D94F86;
+  --spine-other: #8A93A6;
+
+  --radius-control: 8px;
+  --radius-panel: 14px;
+  --radius-pill: 999px;
+  --shadow-1: 0 1px 2px rgba(20, 33, 61, .06), 0 4px 16px rgba(20, 33, 61, .06);
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-reading: "Source Serif 4", Georgia, serif;
+  --font-code: "JetBrains Mono", ui-monospace, monospace;
+}

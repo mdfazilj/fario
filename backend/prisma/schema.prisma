@@ -1,0 +1,317 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../node_modules/.prisma/client"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String         @id @default(uuid())
+  name         String
+  email        String         @unique
+  passwordHash String
+  role         String         @default("admin") // admin, editor
+  status       String         @default("active") // active, locked
+  failedLogins Int            @default(0)
+  lockedUntil  DateTime?
+  lastLoginAt  DateTime?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  tokens       RefreshToken[]
+  posts        Post[]
+  activityLogs ActivityLog[]
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  userAgent String?
+  createdAt DateTime  @default(now())
+}
+
+model Post {
+  id              String         @id @default(uuid())
+  title           String
+  slug            String         @unique
+  contentJson     String         @default("{}")
+  contentHtml     String         @default("")
+  excerpt         String?
+  featuredImageId String?
+  thumbnailUrl    String?        @default("")
+  status          String         @default("draft") // draft, scheduled, published
+  authorId        String
+  author          User           @relation(fields: [authorId], references: [id])
+  categoryId      String?
+  category        Category?      @relation(fields: [categoryId], references: [id])
+  seoTitle        String?
+  seoDescription  String?
+  ogImageId       String?
+  views           Int            @default(0)
+  readingMinutes  Int            @default(3)
+  scheduledAt     DateTime?
+  publishedAt     DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  revisions       PostRevision[]
+  comments        Comment[]
+  tags            PostTag[]
+}
+
+model PostRevision {
+  id          String   @id @default(uuid())
+  postId      String
+  post        Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  contentJson String
+  title       String
+  savedBy     String
+  createdAt   DateTime @default(now())
+}
+
+model Category {
+  id          String    @id @default(uuid())
+  name        String
+  slug        String    @unique
+  description String?
+  imageId     String?
+  type        String    @default("post") // post, product
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  posts       Post[]
+  products    Product[]
+}
+
+model Tag {
+  id        String       @id @default(uuid())
+  name      String
+  slug      String       @unique
+  createdAt DateTime     @default(now())
+  posts     PostTag[]
+  products  ProductTag[]
+}
+
+model PostTag {
+  postId String
+  tagId  String
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  tag    Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([postId, tagId])
+}
+
+model ProductTag {
+  productId String
+  tagId     String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  tag       Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([productId, tagId])
+}
+
+model Page {
+  id             String   @id @default(uuid())
+  title          String
+  slug           String   @unique
+  contentJson    String   @default("{}")
+  contentHtml    String   @default("")
+  seoTitle       String?
+  seoDescription String?
+  status         String   @default("published")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model Comment {
+  id          String   @id @default(uuid())
+  postId      String
+  post        Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  parentId    String?
+  authorName  String
+  authorEmail String
+  content     String
+  status      String   @default("pending") // pending, approved, rejected, spam
+  ipHash      String?
+  createdAt   DateTime @default(now())
+}
+
+model ProductType {
+  id        String    @id @default(uuid())
+  name      String
+  slug      String    @unique
+  colorHex  String    @default("#0F7C8A")
+  sortOrder Int       @default(0)
+  createdAt DateTime  @default(now())
+  products  Product[]
+}
+
+model Product {
+  id               String             @id @default(uuid())
+  title            String
+  slug             String             @unique
+  shortDescription String
+  descriptionJson  String             @default("{}")
+  productTypeId    String
+  productType      ProductType        @relation(fields: [productTypeId], references: [id])
+  categoryId       String?
+  category         Category?          @relation(fields: [categoryId], references: [id])
+  coverMediaId     String?
+  thumbnailUrl     String?            @default("")
+  previewImages    String?            @default("[]")
+  status           String             @default("draft") // draft, published, archived
+  availabilityMode String             @default("coming_soon") // coming_soon, live, free, paid
+  downloadFileUrl  String?            @default("")
+  downloadFileName String?            @default("")
+  priceLabel       String             @default("Price shown at launch")
+  priceAmountMinor Int                @default(0)
+  currency         String             @default("USD")
+  version          String             @default("1.0")
+  fileSize         String             @default("10 MB")
+  requirements     String             @default("PDF Reader / Notion")
+  seoTitle         String?
+  seoDescription   String?
+  ogImageId        String?
+  publishedAt      DateTime?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  features         ProductFeature[]
+  gallery          ProductMedia[]
+  changelog        ProductChangelog[]
+  waitlists        WaitlistEntry[]
+  tags             ProductTag[]
+}
+
+model ProductFeature {
+  id          String  @id @default(uuid())
+  productId   String
+  product     Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  featureText String
+  sortOrder   Int     @default(0)
+}
+
+model ProductMedia {
+  id        String  @id @default(uuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  mediaId   String
+  sortOrder Int     @default(0)
+}
+
+model ProductChangelog {
+  id         String   @id @default(uuid())
+  productId  String
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  version    String
+  notes      String
+  releasedAt DateTime @default(now())
+}
+
+model Media {
+  id         String   @id @default(uuid())
+  filename   String
+  storageKey String
+  url        String
+  mimeType   String
+  size       Int
+  width      Int?
+  height     Int?
+  altText    String?
+  caption    String?
+  uploadedBy String?
+  createdAt  DateTime @default(now())
+}
+
+model SiteSettings {
+  id            String   @id @default("default")
+  siteName      String   @default("Fairo")
+  tagline       String   @default("Essays on making things, and a catalogue of tools.")
+  logoId        String?
+  faviconId     String?
+  description   String   @default("A quiet blog and product shelf.")
+  themeSettings String   @default("{}")
+  socialLinks   String   @default("{}")
+  seoDefaults   String   @default("{}")
+  timezone      String   @default("UTC")
+  updatedAt     DateTime @updatedAt
+}
+
+model NavigationItem {
+  id        String   @id @default(uuid())
+  title     String
+  url       String
+  parentId  String?
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model HomepageSection {
+  id         String  @id @default(uuid())
+  key        String  @unique // hero, latest, shelf, topics, newsletter
+  title      String
+  isEnabled  Boolean @default(true)
+  sortOrder  Int     @default(0)
+  configJson String  @default("{}")
+}
+
+model Subscriber {
+  id          String    @id @default(uuid())
+  email       String    @unique
+  status      String    @default("pending") // pending, confirmed, unsubscribed
+  confirmedAt DateTime?
+  source      String    @default("homepage")
+  createdAt   DateTime  @default(now())
+}
+
+model WaitlistEntry {
+  id         String    @id @default(uuid())
+  productId  String
+  product    Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  email      String
+  createdAt  DateTime  @default(now())
+  notifiedAt DateTime?
+
+  @@unique([productId, email])
+}
+
+model ContactMessage {
+  id        String   @id @default(uuid())
+  name      String
+  email     String
+  message   String
+  status    String   @default("unread") // unread, read, archived
+  createdAt DateTime @default(now())
+}
+
+model Redirect {
+  id        String   @id @default(uuid())
+  fromPath  String   @unique
+  toPath    String
+  createdAt DateTime @default(now())
+}
+
+model PageView {
+  id         String   @id @default(uuid())
+  path       String
+  entityType String? // post, product, page
+  entityId   String?
+  referrer   String?
+  day        String // YYYY-MM-DD
+  createdAt  DateTime @default(now())
+}
+
+model ActivityLog {
+  id         String   @id @default(uuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id])
+  action     String
+  entityType String
+  entityId   String?
+  meta       String   @default("{}")
+  createdAt  DateTime @default(now())
+}
