@@ -31,6 +31,7 @@ export async function POST(req: Request) {
   try {
     const {
       title,
+      subtitle,
       slug,
       shortDescription,
       productTypeId,
@@ -56,6 +57,7 @@ export async function POST(req: Request) {
     const product = await prisma.product.create({
       data: {
         title,
+        subtitle: subtitle || '',
         slug,
         shortDescription: shortDescription || '',
         thumbnailUrl: thumbnailUrl || '',

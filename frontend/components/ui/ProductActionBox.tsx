@@ -23,6 +23,13 @@ export default function ProductActionBox({ product }: ProductActionBoxProps) {
     : 0;
   const priceFormatted = `₹${priceVal.toLocaleString('en-IN')}`;
 
+  const getDownloadFileName = () => {
+    const source = product.downloadFileName || product.downloadFileUrl || '';
+    const match = source.match(/\.([a-zA-Z0-9]+)(\?.*)?$/);
+    const ext = match ? `.${match[1]}` : '';
+    return `${product.title}${ext}`;
+  };
+
   // Option 1: Free Option - Publish for free download
   if (mode === 'free') {
     return (
@@ -44,7 +51,7 @@ export default function ProductActionBox({ product }: ProductActionBoxProps) {
         {product.downloadFileUrl ? (
           <a
             href={product.downloadFileUrl}
-            download={product.downloadFileName || product.title}
+            download={getDownloadFileName()}
             className="w-full py-3.5 px-6 text-sm font-bold text-white bg-[var(--lagoon)] rounded-control hover:opacity-95 transition-opacity flex items-center justify-center gap-2 shadow-sm"
           >
             <Download className="w-4 h-4" /> Download Now

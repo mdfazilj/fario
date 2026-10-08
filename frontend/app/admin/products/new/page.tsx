@@ -7,11 +7,13 @@ import ImageUploadInput from '@/components/ui/ImageUploadInput';
 import PreviewImagesManager from '@/components/ui/PreviewImagesManager';
 import FileUploadInput from '@/components/ui/FileUploadInput';
 import ProductCard from '@/components/ui/ProductCard';
+import TipTapEditor from '@/components/editor/TipTapEditor';
 import { Plus, Trash2, ArrowLeft, Check, Palette, Edit3, Image as ImageIcon, X } from 'lucide-react';
 
 export default function NewProductPage() {
   const router = useRouter();
   const [title, setTitle] = useState('');
+  const [subtitle, setSubtitle] = useState('');
   const [slug, setSlug] = useState('');
   const [shortDescription, setShortDescription] = useState('');
   const [thumbnailUrl, setThumbnailUrl] = useState('');
@@ -156,12 +158,21 @@ export default function NewProductPage() {
     setSaving(true);
     const targetStatus = overrideStatus || status;
 
+    // Format downloadFileName to match product title with file extension
+    let formattedDownloadFileName = downloadFileName;
+    if (downloadFileUrl) {
+      const match = (downloadFileName || downloadFileUrl).match(/\.([a-zA-Z0-9]+)(\?.*)?$/);
+      const ext = match ? `.${match[1]}` : '';
+      formattedDownloadFileName = `${title}${ext}`;
+    }
+
     try {
       const res = await fetch('/api/admin/products', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           title,
+          subtitle,
           slug,
           shortDescription,
           thumbnailUrl,
@@ -170,7 +181,7 @@ export default function NewProductPage() {
           status: targetStatus,
           availabilityMode,
           downloadFileUrl,
-          downloadFileName,
+          downloadFileName: formattedDownloadFileName,
           version,
           fileSize,
           requirements,
@@ -248,6 +259,23 @@ export default function NewProductPage() {
               />
             </div>
 
+            {/* Product Subtitle */}
+            <div className="space-y-1">
+              <label className="block text-xs font-bold uppercase tracking-wider text-[var(--slate)]">
+                Product Subtitle / Category Label
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. Catalogue Asset, Notion Template, Prompt Pack"
+                value={subtitle}
+                onChange={(e) => setSubtitle(e.target.value)}
+                className="w-full text-xs font-medium p-2.5 bg-[var(--daylight)] border border-[var(--hairline)] rounded-control focus:outline-none focus:ring-2 focus:ring-[var(--lagoon)] font-mono uppercase"
+              />
+              <p className="text-[11px] text-[var(--slate)]">
+                This subtitle appears under the main title on the product detail page.
+              </p>
+            </div>
+
             {/* Slug */}
             <div className="space-y-1">
               <label className="block text-xs font-bold uppercase tracking-wider text-[var(--slate)]">
@@ -262,20 +290,6 @@ export default function NewProductPage() {
                   className="flex-1 p-2 bg-[var(--daylight)] border border-[var(--hairline)] rounded-control font-mono"
                 />
               </div>
-            </div>
-
-            {/* Short Description */}
-            <div className="space-y-1">
-              <label className="block text-xs font-bold uppercase tracking-wider text-[var(--slate)]">
-                Short Description
-              </label>
-              <textarea
-                rows={3}
-                placeholder="Brief summary shown on product tiles and search..."
-                value={shortDescription}
-                onChange={(e) => setShortDescription(e.target.value)}
-                className="w-full text-xs p-3 bg-[var(--daylight)] border border-[var(--hairline)] rounded-control focus:outline-none focus:ring-1 focus:ring-[var(--lagoon)]"
-              />
             </div>
 
             {/* Product Thumbnail / Cover Image */}
@@ -361,50 +375,20 @@ export default function NewProductPage() {
             </div>
           </div>
 
-          {/* Features Builder Card */}
+          {/* Product Description Card */}
           <div className="p-6 bg-[var(--paper)] border border-[var(--hairline)] rounded-panel shadow-shelf space-y-4">
-            <h3 className="font-display font-bold text-base text-[var(--ink)] border-b border-[var(--hairline)] pb-3">
-              Included Features Checklist
-            </h3>
-
-            <div className="flex gap-2">
-              <input
-                type="text"
-                placeholder="Add a new product feature..."
-                value={newFeatureText}
-                onChange={(e) => setNewFeatureText(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddFeature())}
-                className="flex-1 p-2.5 text-xs bg-[var(--daylight)] border border-[var(--hairline)] rounded-control"
+            <div className="space-y-1">
+              <label className="block text-xs font-bold uppercase tracking-wider text-[var(--slate)]">
+                Product description *
+              </label>
+              <TipTapEditor
+                contentHtml={shortDescription}
+                onChange={setShortDescription}
+                placeholder="Enter details, what's inside, who it's for, how it works..."
               />
-              <button
-                type="button"
-                onClick={handleAddFeature}
-                className="px-4 py-2.5 text-xs font-bold text-white bg-[var(--lagoon)] rounded-control flex items-center gap-1 hover:opacity-95"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                Add
-              </button>
-            </div>
-
-            <div className="space-y-2 pt-2">
-              {features.map((feat, idx) => (
-                <div
-                  key={idx}
-                  className="p-3 bg-[var(--daylight)] border border-[var(--hairline)] rounded-control flex items-center justify-between gap-3 text-xs"
-                >
-                  <div className="flex items-center gap-2">
-                    <Check className="w-4 h-4 text-[var(--lagoon)] shrink-0" />
-                    <span className="font-medium text-[var(--ink)]">{feat}</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveFeature(idx)}
-                    className="p-1 text-[var(--danger)] hover:bg-red-50 rounded"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              ))}
+              <p className="text-[11px] text-[var(--slate)] pt-1">
+                This formatted rich description will be displayed on the product details page.
+              </p>
             </div>
           </div>
         </div>

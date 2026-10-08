@@ -60,72 +60,54 @@ export default function ProductGallery({
   const showArrows = imagesList.length > 3;
 
   return (
-    <div className="space-y-6">
-      {/* 1. Category Tag Header Bar ("categories.") - From Sketch Top Left */}
-      <div className="w-full py-2.5 px-4 rounded-control bg-[var(--paper)] border border-[var(--hairline)] shadow-xs flex items-center justify-between">
-        <div className="flex items-center gap-2 text-xs font-mono text-[var(--slate)] uppercase tracking-wider">
-          <span className="font-bold text-[var(--ink)]">categories.</span>
-          <span>/</span>
-          <span className="px-2.5 py-0.5 rounded-pill bg-[var(--daylight)] border border-[var(--hairline)] font-sans font-semibold text-[var(--ink)]">
-            {categoryName || 'General'}
-          </span>
-        </div>
-        <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--slate)]">
-          <span className="w-2 h-2 rounded-full" style={{ backgroundColor: colorHex }} />
-          <span>{typeName}</span>
+    <div className="space-y-4">
+      {/* 1. SEPARATE TOP HEADER BAR BOX */}
+      <div
+        className="w-full py-3 px-5 text-white font-display font-bold text-xs tracking-widest uppercase flex items-center justify-between rounded-panel shadow-xs select-none"
+        style={{ backgroundColor: colorHex }}
+      >
+        <div className="flex items-center gap-2.5">
+          <span className="w-2.5 h-2.5 rounded-full bg-white/90 animate-pulse" />
+          <span className="text-xs font-bold text-white tracking-widest uppercase">{typeName}</span>
         </div>
       </div>
 
-      {/* 2. Main Thumbnail Box - From Sketch Left Center */}
-      <div className="w-full rounded-panel overflow-hidden border border-[var(--hairline)] bg-[var(--paper)] shadow-shelf">
-        {/* Docked Top Spine Accent Bar */}
-        <div
-          className="w-full py-2.5 px-5 text-white font-display font-bold text-xs tracking-widest uppercase flex items-center justify-between shadow-xs select-none"
-          style={{ backgroundColor: colorHex }}
-        >
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
-            <span className="text-xs font-bold text-white tracking-widest">{typeName}</span>
+      {/* 2. SEPARATE BOTTOM THUMBNAIL BOX */}
+      <div className="w-full rounded-panel overflow-hidden border border-[var(--hairline)] bg-white p-4 sm:p-6 flex items-center justify-center shadow-shelf">
+        {currentDisplayImage ? (
+          <div
+            onClick={() => setFullscreenImage(currentDisplayImage)}
+            className="relative w-full h-[320px] sm:h-[420px] flex items-center justify-center overflow-hidden cursor-zoom-in group rounded-control bg-white p-2"
+            title="Click to expand full preview"
+          >
+            <img
+              src={currentDisplayImage}
+              alt={`${title} Cover`}
+              className="w-full h-full object-contain transition-all duration-300 group-hover:scale-[1.01]"
+            />
+            <div className="absolute bottom-3 right-3 px-3 py-1.5 rounded-pill bg-black/75 backdrop-blur-md text-white text-[11px] font-medium flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity shadow-lg">
+              <ZoomIn className="w-3.5 h-3.5" /> Enlarge
+            </div>
           </div>
-          <span className="text-[10px] font-mono text-white/80 uppercase tracking-wider">Thumbnail Stage</span>
-        </div>
-
-        {/* Main Stage Display Area */}
-        <div className="p-4 sm:p-6 flex items-center justify-center">
-          {currentDisplayImage ? (
+        ) : (
+          /* Fallback Graphic if no cover uploaded */
+          <div className="w-full p-10 flex flex-col items-center justify-center text-center space-y-3 min-h-[300px]">
             <div
-              onClick={() => setFullscreenImage(currentDisplayImage)}
-              className="relative w-full h-[320px] sm:h-[420px] flex items-center justify-center overflow-hidden cursor-zoom-in group rounded-control bg-black/5 border border-[var(--hairline)] p-2"
-              title="Click to expand full preview"
+              className="w-14 h-14 rounded-full flex items-center justify-center text-white font-bold text-sm shadow-md"
+              style={{ backgroundColor: colorHex }}
             >
-              <img
-                src={currentDisplayImage}
-                alt={`${title} Cover`}
-                className="w-full h-full object-contain transition-all duration-300 group-hover:scale-[1.01]"
-              />
-              <div className="absolute bottom-3 right-3 px-3 py-1.5 rounded-pill bg-black/75 backdrop-blur-md text-white text-[11px] font-medium flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity shadow-lg">
-                <ZoomIn className="w-3.5 h-3.5" /> Enlarge
-              </div>
+              <ImageIcon className="w-7 h-7 opacity-95" />
             </div>
-          ) : (
-            /* Fallback Graphic if no cover uploaded */
-            <div className="w-full p-10 flex flex-col items-center justify-center text-center space-y-3 min-h-[300px]">
-              <div
-                className="w-14 h-14 rounded-full flex items-center justify-center text-white font-bold text-sm shadow-md"
-                style={{ backgroundColor: colorHex }}
-              >
-                <ImageIcon className="w-7 h-7 opacity-95" />
-              </div>
-              <span className="text-xs font-bold bg-[var(--mint)] text-[var(--lagoon)] px-3 py-1 rounded-pill uppercase tracking-wider">
-                {typeName} Asset
-              </span>
-              <h2 className="font-display font-bold text-xl text-[var(--ink)] max-w-sm leading-snug">
-                {title}
-              </h2>
-            </div>
-          )}
-        </div>
+            <span className="text-xs font-bold bg-[var(--mint)] text-[var(--lagoon)] px-3 py-1 rounded-pill uppercase tracking-wider">
+              {typeName} Asset
+            </span>
+            <h2 className="font-display font-bold text-xl text-[var(--ink)] max-w-sm leading-snug">
+              {title}
+            </h2>
+          </div>
+        )}
       </div>
+
 
       {/* 3. Previs Images Gallery ("previs images") - From Sketch Left Bottom */}
       {imagesList.length > 0 && (
@@ -158,28 +140,6 @@ export default function ProductGallery({
               className={`flex-1 flex items-center gap-3 overflow-x-auto scroll-smooth scrollbar-none py-1 px-0.5 ${!showArrows ? 'grid grid-cols-2 sm:grid-cols-4 gap-3' : ''
                 }`}
             >
-              {/* Cover thumbnail button if separate */}
-              {coverUrl && !imagesList.includes(coverUrl) && (
-                <button
-                  type="button"
-                  onClick={() => setActiveImage(coverUrl)}
-                  className={`relative group h-28 sm:h-36 rounded-panel overflow-hidden border transition-all cursor-pointer p-2 flex items-center justify-center shrink-0 ${currentDisplayImage === coverUrl
-                      ? 'border-[var(--lagoon)] ring-2 ring-[var(--lagoon)]/30 bg-[var(--paper)] shadow-md'
-                      : 'border-[var(--hairline)] bg-[var(--paper)] hover:border-[var(--lagoon)]'
-                    } ${showArrows ? 'w-24 sm:w-28' : 'w-full'}`}
-                  title="Main Cover"
-                >
-                  <img
-                    src={coverUrl}
-                    alt="Cover Thumbnail"
-                    className="w-full h-full object-contain group-hover:scale-[1.03] transition-transform duration-200"
-                  />
-                  <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded text-[9px] font-mono bg-black/60 text-white">
-                    Cover
-                  </span>
-                </button>
-              )}
-
               {imagesList.map((imgUrl, idx) => {
                 const isSelected = currentDisplayImage === imgUrl;
                 return (
@@ -198,9 +158,6 @@ export default function ProductGallery({
                       alt={`Preview Thumbnail ${idx + 1}`}
                       className="w-full h-full object-contain group-hover:scale-[1.03] transition-transform duration-200"
                     />
-                    <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded text-[9px] font-mono bg-black/60 text-white">
-                      #{idx + 1}
-                    </span>
                   </button>
                 );
               })}

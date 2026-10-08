@@ -63,8 +63,8 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
 
       {/* Main Layout Grid: Left (Gallery) & Right (Product Info) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
-        {/* LEFT COLUMN: Categories bar, Thumbnail Stage, Previs Images Carousel */}
-        <div className="lg:col-span-7">
+        {/* LEFT COLUMN: Categories bar, Thumbnail Stage, Previs Images Carousel, and Description Below */}
+        <div className="lg:col-span-7 space-y-6">
           <ProductGallery
             coverUrl={product.thumbnailUrl || ''}
             previewImages={previewImages}
@@ -72,34 +72,33 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
             categoryName={categoryName}
             productType={product.productType}
           />
+
+          {/* Description Box Below Preview Image & Previs Images */}
+          {product.shortDescription && (
+            <div className="p-5 sm:p-6 bg-[var(--paper)] border border-[var(--hairline)] rounded-panel shadow-xs">
+              <div
+                className="prose max-w-none text-sm sm:text-base leading-relaxed text-[var(--ink)] [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:my-2.5 [&_ul]:space-y-1.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:my-2.5 [&_ol]:space-y-1.5 [&_li]:my-1 [&_h1]:text-2xl [&_h1]:font-bold [&_h1]:my-3 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:my-2 [&_h3]:text-lg [&_h3]:font-bold [&_h3]:my-2 [&_p]:my-2 [&_strong]:font-bold [&_strong]:text-[var(--ink)] [&_a]:text-[var(--lagoon)] [&_a]:underline font-sans"
+                dangerouslySetInnerHTML={{
+                  __html: product.shortDescription,
+                }}
+              />
+            </div>
+          )}
         </div>
 
-        {/* RIGHT COLUMN: Title, Subtitle, Description, What inside the catalog, Size | format, Download */}
+        {/* RIGHT COLUMN: Title, Subtitle, What inside the catalog, Size | format, Download */}
         <div className="lg:col-span-5 space-y-6">
           {/* 1. Title & Subtitle */}
           <div className="space-y-3">
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <span className={`px-3 py-1 text-[11px] font-bold rounded-pill uppercase tracking-wider ${badgeStyle}`}>
-                {badgeText}
-              </span>
-              <span className="text-xs font-mono text-[var(--slate)] uppercase tracking-wider flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: colorHex }} />
-                <span>{typeName}</span>
-              </span>
-            </div>
-
             <h1 className="font-display font-bold text-3xl sm:text-4xl text-[var(--ink)] leading-tight">
               {product.title}
             </h1>
 
-            <div className="text-xs font-mono text-[var(--slate)] tracking-wider uppercase">
-              Subtitle: {categoryName} Catalog Asset
-            </div>
-          </div>
-
-          {/* 2. Description */}
-          <div className="text-base text-[var(--slate)] leading-relaxed">
-            {product.shortDescription || 'No description provided for this catalog item.'}
+            {(product.subtitle || categoryName) && (
+              <div className="text-xs font-mono text-[var(--slate)] tracking-wider uppercase">
+                {product.subtitle || categoryName}
+              </div>
+            )}
           </div>
 
           {/* 3. "What inside the catalog" Section - From Sketch */}

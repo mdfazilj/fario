@@ -1,8 +1,7 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
-import ProductSpine from '@/components/ui/ProductSpine';
 import { Image as ImageIcon } from 'lucide-react';
 
 interface ProductCardProps {
@@ -12,6 +11,7 @@ interface ProductCardProps {
     slug?: string;
     shortDescription?: string;
     thumbnailUrl?: string;
+    previewImages?: string[] | string;
     availabilityMode?: string;
     priceAmountMinor?: number;
     requirements?: string;
@@ -29,11 +29,21 @@ export default function ProductCard({ product, isPreview = false }: ProductCardP
   const colorHex = product.productType?.colorHex || '#0F7C8A';
   const mode = product.availabilityMode || 'coming_soon';
 
-  const formatPriceINR = (minor: number) => {
-    if (!minor || minor === 0) return 'Free';
-    const val = minor > 10000 ? minor / 100 : minor;
-    return `₹${val.toLocaleString('en-IN')}`;
-  };
+  // Safely parse preview images array
+  let previewList: string[] = [];
+  try {
+    if (Array.isArray(product.previewImages)) {
+      previewList = product.previewImages;
+    } else if (typeof product.previewImages === 'string' && product.previewImages.trim().startsWith('[')) {
+      previewList = JSON.parse(product.previewImages);
+    }
+  } catch (e) {
+    previewList = [];
+  }
+
+  const [activeImage, setActiveImage] = useState<string | null>(null);
+
+  const displayImage = activeImage || product.thumbnailUrl || (previewList.length > 0 ? previewList[0] : null);
 
   let badgeText = 'Coming Soon';
   let badgeStyle = 'bg-[var(--marigold)] text-[var(--ink)] font-bold';
@@ -52,60 +62,82 @@ export default function ProductCard({ product, isPreview = false }: ProductCardP
     badgeStyle = 'bg-amber-100 text-amber-900 font-bold';
   }
 
-  const content = (
+  const cardInner = (
     <div className="space-y-3.5">
-      {/* Top Header Row: Status Badge on Top Right */}
-      <div className="flex items-center justify-between">
+      {/* 1. SEPARATE STANDALONE TOP HEADER BAR BOX */}
+      <div
+        className="w-full py-2.5 px-3.5 text-white font-display font-bold text-xs tracking-wider uppercase flex items-center justify-between rounded-control shadow-xs select-none"
+        style={{ backgroundColor: colorHex }}
+      >
         <div className="flex items-center gap-2">
-          <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: colorHex }} />
-          <span className="text-[11px] font-bold text-[var(--slate)] uppercase tracking-wider">
-            {typeName}
-          </span>
+          <span className="w-2 h-2 rounded-full bg-white/90 animate-pulse" />
+          <span>{typeName}</span>
         </div>
-        <span className={`px-2.5 py-0.5 text-[10px] font-bold rounded-pill uppercase tracking-wider ${badgeStyle}`}>
+        <span className={`px-2 py-0.5 text-[9px] font-bold rounded-pill uppercase tracking-wider ${badgeStyle}`}>
           {badgeText}
         </span>
       </div>
 
-      {/* Middle Section: Side-by-side Spine + Image matching the sketch */}
-      <div className="flex items-stretch gap-3 min-h-[140px]">
-        {/* Left: Product Spine */}
-        <ProductSpine
-          colorHex={colorHex}
-          typeName={typeName}
-          height="h-auto min-h-[140px]"
-          className="shrink-0"
-        />
-
-        {/* Right: Product Thumbnail Image Box */}
-        <div className="flex-1 rounded-control overflow-hidden border border-[var(--hairline)] bg-[var(--daylight)] relative flex items-center justify-center min-h-[140px]">
-          {product.thumbnailUrl ? (
-            <img
-              src={product.thumbnailUrl}
-              alt={product.title}
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-            />
-          ) : (
-            <div className="w-full h-full flex flex-col items-center justify-center p-3 text-center bg-gradient-to-br from-black/5 to-black/0 space-y-1">
-              <div
-                className="w-9 h-9 rounded-full flex items-center justify-center text-white font-bold text-xs shadow-xs"
-                style={{ backgroundColor: colorHex }}
-              >
-                <ImageIcon className="w-4 h-4 opacity-90" />
-              </div>
-              <span className="text-[11px] font-bold text-[var(--ink)] line-clamp-1">
-                {product.title || 'Product Image'}
-              </span>
-              <span className="text-[9px] text-[var(--slate)] uppercase tracking-wider font-mono">
-                {typeName} Cover
-              </span>
+      {/* 2. SEPARATE STANDALONE BOTTOM THUMBNAIL BOX */}
+      <div className="w-full h-44 sm:h-48 rounded-panel overflow-hidden border border-[var(--hairline)] bg-white relative flex items-center justify-center p-2 shadow-xs">
+        {displayImage ? (
+          <img
+            src={displayImage}
+            alt={product.title || 'Product Cover'}
+            className="w-full h-full object-contain group-hover:scale-[1.02] transition-transform duration-300 rounded-control"
+          />
+        ) : (
+          <div className="w-full h-full flex flex-col items-center justify-center p-3 text-center bg-gradient-to-br from-black/5 to-transparent space-y-1">
+            <div
+              className="w-9 h-9 rounded-full flex items-center justify-center text-white font-bold text-xs shadow-xs mb-1"
+              style={{ backgroundColor: colorHex }}
+            >
+              <ImageIcon className="w-4 h-4 opacity-90" />
             </div>
-          )}
-        </div>
+            <span className="text-xs font-bold text-[var(--ink)] line-clamp-1">
+              {product.title || 'Product Image'}
+            </span>
+            <span className="text-[10px] text-[var(--slate)] uppercase tracking-wider font-mono">
+              Thumbnail Only
+            </span>
+          </div>
+        )}
       </div>
 
-      {/* Bottom Details Section */}
-      <div className="space-y-1">
+      {/* 3. BOTTOM BLOCK: "Preview images" - Row of small preview thumbnails matching sketch */}
+      {previewList.length > 0 && (
+        <div className="space-y-1.5 pt-1">
+          <div className="text-[10px] font-mono text-[var(--slate)] uppercase tracking-wider flex items-center justify-between">
+            <span>Preview images</span>
+            <span>{previewList.length} files</span>
+          </div>
+          <div className="flex items-center gap-2 overflow-x-auto scrollbar-none py-1">
+            {/* Additional Preview Images */}
+            {previewList.map((img, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setActiveImage(img);
+                }}
+                className={`w-12 h-10 rounded overflow-hidden border shrink-0 transition-all cursor-pointer ${
+                  displayImage === img
+                    ? 'border-[var(--lagoon)] ring-2 ring-[var(--lagoon)]/30 scale-105'
+                    : 'border-[var(--hairline)] opacity-70 hover:opacity-100'
+                }`}
+                title={`Preview ${idx + 1}`}
+              >
+                <img src={img} alt={`Preview ${idx + 1}`} className="w-full h-full object-cover" />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Product Title & Short Description */}
+      <div className="space-y-1 pt-1">
         <h3 className="font-display font-bold text-base text-[var(--ink)] group-hover:text-[var(--lagoon)] transition-colors leading-snug">
           {product.title || 'Product Title'}
         </h3>
@@ -114,7 +146,7 @@ export default function ProductCard({ product, isPreview = false }: ProductCardP
         </p>
       </div>
 
-      {/* Bottom Hairline Footer Row */}
+      {/* Footer Info Line */}
       {!isPreview && (
         <div className="pt-3 border-t border-[var(--hairline)] mt-3 flex items-center justify-between text-xs text-[var(--slate)] font-medium">
           <span>{product.requirements || 'Digital Asset'}</span>
@@ -127,7 +159,7 @@ export default function ProductCard({ product, isPreview = false }: ProductCardP
   if (isPreview || !product.slug) {
     return (
       <div className="bg-[var(--paper)] border border-[var(--hairline)] rounded-panel p-5 shadow-shelf text-left">
-        {content}
+        {cardInner}
       </div>
     );
   }
@@ -137,7 +169,7 @@ export default function ProductCard({ product, isPreview = false }: ProductCardP
       href={`/stuff/${product.slug}`}
       className="group bg-[var(--paper)] border border-[var(--hairline)] rounded-panel p-5 flex flex-col justify-between shadow-shelf hover:-translate-y-1 transition-all text-left"
     >
-      {content}
+      {cardInner}
     </Link>
   );
 }

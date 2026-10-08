@@ -18,7 +18,7 @@ export default async function ShelfPage({
     where: {
       status: 'published',
     },
-    include: { productType: true, category: true },
+    include: { productType: true, category: true, features: true },
     orderBy: { publishedAt: 'desc' },
   });
 
