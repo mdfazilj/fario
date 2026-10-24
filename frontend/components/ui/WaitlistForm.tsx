@@ -49,8 +49,8 @@ export default function WaitlistForm({ productSlug, productTitle }: WaitlistForm
   };
 
   return (
-    <div className="w-full bg-[var(--paper)] border border-[var(--hairline)] rounded-panel p-6 shadow-shelf">
-      {/* Coming Soon Marigold Tag & Price Info */}
+    <div className="w-full bg-[var(--paper)] border border-[var(--hairline)] rounded-panel p-6 shadow-card">
+      {/* Coming Soon Tag & Price Info */}
       <div className="flex items-center justify-between gap-4 mb-4 pb-4 border-b border-[var(--hairline)]">
         <span className="inline-flex items-center px-3 py-1 text-xs font-bold bg-[var(--marigold)] text-[var(--ink)] rounded-pill uppercase tracking-wider">
           Coming soon
@@ -65,7 +65,7 @@ export default function WaitlistForm({ productSlug, productTitle }: WaitlistForm
       </p>
 
       {status === 'success' ? (
-        <div className="p-4 bg-[var(--mint)] border border-[var(--hairline)] rounded-control text-sm font-semibold text-[var(--success)]">
+        <div className="p-4 bg-[var(--mint)] border border-[var(--evergreen)]/20 rounded-control text-sm font-semibold text-[var(--success)] animate-in fade-in duration-200">
           ✓ {message}
         </div>
       ) : (
@@ -88,12 +88,12 @@ export default function WaitlistForm({ productSlug, productTitle }: WaitlistForm
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              className="flex-1 px-4 py-2.5 text-sm bg-[var(--daylight)] border border-[var(--hairline)] rounded-control focus:outline-none focus:ring-2 focus:ring-[var(--lagoon)] text-[var(--ink)]"
+              className="flex-1 px-4 py-2.5 text-sm bg-[var(--daylight)] border border-[var(--hairline)] rounded-control focus:outline-none focus:ring-2 focus:ring-[var(--evergreen)] text-[var(--ink)] transition-all"
             />
             <button
               type="submit"
               disabled={status === 'loading'}
-              className="px-6 py-2.5 text-sm font-bold text-white bg-[var(--lagoon)] rounded-control hover:opacity-95 transition-opacity disabled:opacity-50"
+              className="btn-evergreen px-6 py-2.5 text-sm font-bold disabled:opacity-50"
             >
               {status === 'loading' ? 'Joining...' : 'Notify me'}
             </button>
@@ -104,7 +104,7 @@ export default function WaitlistForm({ productSlug, productTitle }: WaitlistForm
           )}
 
           <p className="text-xs text-[var(--slate)]">
-            One email at launch. No payment card or financial data stored.
+            One email at launch. No spam. No financial data stored.
           </p>
         </form>
       )}

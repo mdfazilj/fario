@@ -298,7 +298,7 @@ export default function EditProductPage({ params }: { params: { id: string } }) 
   }
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto">
+    <div className="space-y-6 w-full">
       {/* Top Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--hairline)] pb-4">
         <div className="flex items-center gap-3">

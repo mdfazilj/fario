@@ -40,12 +40,12 @@ export default function SingleFilterSelect({
     <div className="flex items-center gap-3 border-b border-[var(--hairline)] pb-4">
       <div className="relative inline-flex items-center">
         <div className="absolute left-3.5 pointer-events-none text-[var(--slate)] flex items-center">
-          <Filter className="w-4 h-4" />
+          <Filter className="w-3.5 h-3.5" />
         </div>
         <select
           value={selectedValue || ''}
           onChange={handleChange}
-          className="appearance-none pl-10 pr-10 py-2 text-xs font-bold bg-[var(--paper)] text-[var(--ink)] border border-[var(--hairline)] rounded-pill shadow-xs hover:border-[var(--lagoon)] focus:outline-none focus:ring-2 focus:ring-[var(--lagoon)] cursor-pointer transition-all"
+          className="appearance-none pl-9 pr-9 py-2 text-xs font-mono font-medium bg-[var(--paper)] text-[var(--ink)] border border-[var(--hairline)] rounded-control shadow-xs hover:border-[var(--evergreen)]/60 focus:outline-none focus:ring-1 focus:ring-[var(--evergreen)] cursor-pointer transition-all"
         >
           <option value="">{allLabel}</option>
           {options.map((opt) => (
@@ -54,7 +54,7 @@ export default function SingleFilterSelect({
             </option>
           ))}
         </select>
-        <div className="absolute right-3.5 pointer-events-none text-[var(--slate)] text-xs">
+        <div className="absolute right-3 pointer-events-none text-[var(--slate)] text-[9px]">
           ▼
         </div>
       </div>

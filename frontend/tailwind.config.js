@@ -11,10 +11,15 @@ module.exports = {
       colors: {
         daylight: 'var(--daylight)',
         paper: 'var(--paper)',
+        'paper-warm': 'var(--paper-warm)',
         ink: 'var(--ink)',
         slate: 'var(--slate)',
+        evergreen: 'var(--evergreen)',
+        'evergreen-hover': 'var(--evergreen-hover)',
         lagoon: 'var(--lagoon)',
         marigold: 'var(--marigold)',
+        persimmon: 'var(--persimmon)',
+        citron: 'var(--citron)',
         lilac: 'var(--lilac)',
         mint: 'var(--mint)',
         hairline: 'var(--hairline)',
@@ -44,6 +49,8 @@ module.exports = {
       },
       boxShadow: {
         shelf: 'var(--shadow-1)',
+        subtle: '0 1px 3px rgba(32, 35, 31, 0.04), 0 4px 14px rgba(32, 35, 31, 0.03)',
+        card: '0 1px 3px rgba(32, 35, 31, 0.04), 0 6px 18px rgba(32, 35, 31, 0.04)',
       },
       maxWidth: {
         reading: '680px',

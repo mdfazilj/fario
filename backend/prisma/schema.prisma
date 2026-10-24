@@ -9,20 +9,33 @@ datasource db {
 }
 
 model User {
-  id           String         @id @default(uuid())
-  name         String
-  email        String         @unique
-  passwordHash String
-  role         String         @default("admin") // admin, editor
-  status       String         @default("active") // active, locked
-  failedLogins Int            @default(0)
-  lockedUntil  DateTime?
-  lastLoginAt  DateTime?
-  createdAt    DateTime       @default(now())
-  updatedAt    DateTime       @updatedAt
-  tokens       RefreshToken[]
-  posts        Post[]
-  activityLogs ActivityLog[]
+  id                  String               @id @default(uuid())
+  name                String
+  email               String               @unique
+  passwordHash        String
+  role                String               @default("user") // admin, editor, user
+  status              String               @default("active") // active, locked
+  failedLogins        Int                  @default(0)
+  lockedUntil         DateTime?
+  lastLoginAt         DateTime?
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  tokens              RefreshToken[]
+  passwordResetTokens PasswordResetToken[]
+  posts               Post[]
+  activityLogs        ActivityLog[]
+  enrollments         CourseEnrollment[]
+  certificates        IssuedCertificate[]
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
 }
 
 model RefreshToken {
@@ -316,3 +329,188 @@ model ActivityLog {
   meta       String   @default("{}")
   createdAt  DateTime @default(now())
 }
+
+model Course {
+  id                 String         @id @default(uuid())
+  title              String
+  slug               String         @unique
+  thumbnail          String?        @default("")
+  coverImage         String?        @default("")
+  shortDescription   String
+  description        String?        @default("")
+  category           String?        @default("General")
+  difficulty         String?        @default("All Levels") // Beginner, Intermediate, Advanced, All Levels
+  duration           String?        @default("Self-paced")
+  learningObjectives String?        @default("[]") // JSON string array
+  status             String         @default("draft") // draft, published, archived
+  availabilityMode   String         @default("live") // coming_soon, live, free, paid
+  requirements       String?        @default("")
+  version            String?        @default("1.0")
+  fileSize           String?        @default("")
+  seoTitle              String?
+  seoDescription        String?
+  sortOrder             Int                 @default(0)
+  finalAssessmentConfig String?             @default("{}") // JSON: questions, passingScore, maxAttempts, instructions
+  certificateTemplateUrl String?            @default("")
+  certificateConfig     String?             @default("{}") // JSON: nameX, nameY, dateX, dateY, font details
+  publishedAt           DateTime?
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+  phases                CoursePhase[]
+  topics                CourseTopic[]
+  enrollments           CourseEnrollment[]
+  certificates          IssuedCertificate[]
+}
+
+model CoursePhase {
+  id               String        @id @default(uuid())
+  courseId         String
+  course           Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  title            String
+  slug             String
+  description      String?       @default("")
+  assessmentConfig String?       @default("{}") // JSON: questions, passingScore, maxAttempts, instructions
+  sortOrder        Int           @default(0)
+  status           String        @default("published")
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  topics           CourseTopic[]
+
+  @@unique([courseId, slug])
+}
+
+model CourseTopic {
+  id          String           @id @default(uuid())
+  courseId    String
+  course      Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  phaseId     String?
+  phase       CoursePhase?     @relation(fields: [phaseId], references: [id], onDelete: Cascade)
+  title       String
+  slug        String
+  description String?          @default("")
+  sortOrder   Int              @default(0)
+  status      String           @default("published")
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  subtopics   CourseSubtopic[]
+  lessons     CourseLesson[]
+
+  @@unique([courseId, slug])
+}
+
+model CourseSubtopic {
+  id          String         @id @default(uuid())
+  topicId     String
+  topic       CourseTopic    @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  title       String
+  slug        String
+  description String?        @default("")
+  sortOrder   Int            @default(0)
+  status      String         @default("published")
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  lessons     CourseLesson[]
+
+  @@unique([topicId, slug])
+}
+
+model CourseLesson {
+  id                String          @id @default(uuid())
+  subtopicId        String?
+  subtopic          CourseSubtopic? @relation(fields: [subtopicId], references: [id], onDelete: Cascade)
+  topicId           String?
+  topic             CourseTopic?    @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  title             String
+  slug              String?         @default("")
+  duration          String?         @default("10 mins")
+  excerpt           String?         @default("")
+  contentHtml       String          @default("")
+  contentJson       String          @default("{}")
+  videoUrl          String?         @default("")
+  downloadUrl       String?         @default("")
+  downloadLabel     String?         @default("")
+  practiceQuestions String?         @default("[]")
+  sortOrder         Int             @default(0)
+  status            String          @default("published")
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+}
+
+model CourseEnrollment {
+  id                String    @id @default(uuid())
+  userId            String
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId          String
+  course            Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  completedLessons  String    @default("[]") // JSON string array of lesson IDs or slugs
+  completedTopics   String    @default("[]") // JSON string array
+  completedPhases   String    @default("[]") // JSON string array of phase IDs or slugs
+  phaseQuizAttempts String    @default("{}") // JSON map: phaseSlug -> { score, total, percentage, passed, attemptsCount, timestamp }
+  finalQuizAttempt  String?   @default("{}") // JSON: { score, total, percentage, passed, attemptsCount, timestamp }
+  status            String    @default("in_progress") // in_progress, completed
+  completedAt       DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@unique([userId, courseId])
+}
+
+model IssuedCertificate {
+  id              String    @id @default(uuid())
+  certificateCode String    @unique // e.g. "FA-CERT-A1B2C3D4"
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId        String
+  course          Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  studentName     String    // immutable snapshot at time of issuance
+  courseTitle     String    // immutable snapshot
+  completionDate  DateTime  // authoritative timestamp
+  templateUrl     String    @default("") // template used
+  configSnapshot  String    @default("{}") // JSON snapshot of coordinates and styles
+  pdfUrl          String?   @default("")
+  verifiedCount   Int       @default(0)
+  issuedAt        DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([userId, courseId])
+}
+
+model Roadmap {
+  id                 String         @id @default(uuid())
+  title              String
+  slug               String         @unique
+  shortDescription   String
+  description        String?        @default("")
+  coverImage         String?        @default("")
+  badge              String         @default("Technical Path")
+  badgeColor         String         @default("#245C4B")
+  category           String?        @default("Engineering")
+  difficulty         String?        @default("All Levels")
+  duration           String?        @default("5 Stages")
+  learningObjectives String?        @default("[]")
+  downloadUrl        String?        @default("")
+  downloadLabel      String?        @default("Download Roadmap Guide")
+  isDownloadFile     Boolean        @default(false)
+  status             String         @default("published") // draft, published
+  seoTitle           String?
+  seoDescription     String?
+  sortOrder          Int            @default(0)
+  publishedAt        DateTime?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  stages             RoadmapStage[]
+}
+
+model RoadmapStage {
+  id          String   @id @default(uuid())
+  roadmapId   String
+  roadmap     Roadmap  @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
+  stageNumber Int
+  title       String
+  description String
+  skills      String   @default("[]") // JSON string array of skills/competencies
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+

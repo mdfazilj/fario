@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
-import { Image as ImageIcon, ChevronLeft, ChevronRight, ZoomIn } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { Image as ImageIcon, ChevronLeft, ChevronRight, ZoomIn, X } from 'lucide-react';
 
 interface ProductGalleryProps {
   previewImages?: string[] | string;
@@ -45,10 +45,20 @@ export default function ProductGallery({
   // Ref for thumbnail scroll carousel
   const carouselRef = useRef<HTMLDivElement>(null);
 
-  const colorHex = productType?.colorHex || '#0F7C8A';
+  const colorHex = productType?.colorHex || '#245C4B';
   const typeName = productType?.name || 'Digital Object';
 
   const currentDisplayImage = activeImage || defaultThumbnail;
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setFullscreenImage(null);
+    };
+    if (fullscreenImage) {
+      window.addEventListener('keydown', handleKeyDown);
+    }
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [fullscreenImage]);
 
   const scrollCarousel = (direction: 'left' | 'right') => {
     if (carouselRef.current) {
@@ -61,7 +71,7 @@ export default function ProductGallery({
 
   return (
     <div className="space-y-4">
-      {/* 1. SEPARATE TOP HEADER BAR BOX */}
+      {/* 1. SEPARATE TOP HEADER BAR */}
       <div
         className="w-full py-3 px-5 text-white font-display font-bold text-xs tracking-widest uppercase flex items-center justify-between rounded-panel shadow-xs select-none"
         style={{ backgroundColor: colorHex }}
@@ -73,19 +83,25 @@ export default function ProductGallery({
       </div>
 
       {/* 2. SEPARATE BOTTOM THUMBNAIL BOX */}
-      <div className="w-full rounded-panel overflow-hidden border border-[var(--hairline)] bg-white p-4 sm:p-6 flex items-center justify-center shadow-shelf">
+      <div className="w-full rounded-panel overflow-hidden border border-[var(--hairline)] bg-[var(--paper)] p-4 sm:p-6 flex items-center justify-center shadow-card">
         {currentDisplayImage ? (
           <div
             onClick={() => setFullscreenImage(currentDisplayImage)}
+            data-cursor="Inspect"
             className="relative w-full h-[320px] sm:h-[420px] flex items-center justify-center overflow-hidden cursor-zoom-in group rounded-control bg-white p-2"
             title="Click to expand full preview"
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') setFullscreenImage(currentDisplayImage);
+            }}
           >
             <img
               src={currentDisplayImage}
               alt={`${title} Cover`}
               className="w-full h-full object-contain transition-all duration-300 group-hover:scale-[1.01]"
             />
-            <div className="absolute bottom-3 right-3 px-3 py-1.5 rounded-pill bg-black/75 backdrop-blur-md text-white text-[11px] font-medium flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity shadow-lg">
+            <div className="absolute bottom-3 right-3 px-3 py-1.5 rounded-pill bg-[var(--ink)]/80 backdrop-blur-md text-white text-[11px] font-medium flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity shadow-lg">
               <ZoomIn className="w-3.5 h-3.5" /> Enlarge
             </div>
           </div>
@@ -98,7 +114,7 @@ export default function ProductGallery({
             >
               <ImageIcon className="w-7 h-7 opacity-95" />
             </div>
-            <span className="text-xs font-bold bg-[var(--mint)] text-[var(--lagoon)] px-3 py-1 rounded-pill uppercase tracking-wider">
+            <span className="text-xs font-bold bg-[var(--mint)] text-[var(--evergreen)] px-3 py-1 rounded-pill uppercase tracking-wider">
               {typeName} Asset
             </span>
             <h2 className="font-display font-bold text-xl text-[var(--ink)] max-w-sm leading-snug">
@@ -108,13 +124,12 @@ export default function ProductGallery({
         )}
       </div>
 
-
-      {/* 3. Previs Images Gallery ("previs images") - From Sketch Left Bottom */}
+      {/* 3. Preview Images Gallery */}
       {imagesList.length > 0 && (
         <div className="space-y-3 pt-1">
           <div className="flex items-center justify-between border-b border-[var(--hairline)] pb-2">
             <h4 className="font-mono font-bold text-xs text-[var(--ink)] uppercase tracking-wider flex items-center gap-2">
-              <span className="text-[var(--lagoon)]">❖</span> previs images
+              <span className="text-[var(--evergreen)]">❖</span> Preview Images
             </h4>
             <span className="text-[11px] font-mono text-[var(--slate)]">
               {imagesList.length} preview{imagesList.length === 1 ? '' : 's'}
@@ -127,7 +142,7 @@ export default function ProductGallery({
               <button
                 type="button"
                 onClick={() => scrollCarousel('left')}
-                className="p-2 rounded-full border border-[var(--hairline)] bg-[var(--paper)] text-[var(--ink)] hover:text-[var(--lagoon)] hover:border-[var(--lagoon)] shrink-0 shadow-sm transition-all cursor-pointer z-10"
+                className="p-2 rounded-full border border-[var(--hairline)] bg-[var(--paper)] text-[var(--ink)] hover:text-[var(--evergreen)] hover:border-[var(--evergreen)] shrink-0 shadow-xs transition-all cursor-pointer z-10"
                 aria-label="Scroll left"
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -137,8 +152,9 @@ export default function ProductGallery({
             {/* Preview Thumbnails Row */}
             <div
               ref={carouselRef}
-              className={`flex-1 flex items-center gap-3 overflow-x-auto scroll-smooth scrollbar-none py-1 px-0.5 ${!showArrows ? 'grid grid-cols-2 sm:grid-cols-4 gap-3' : ''
-                }`}
+              className={`flex-1 flex items-center gap-3 overflow-x-auto scroll-smooth scrollbar-none py-1 px-0.5 ${
+                !showArrows ? 'grid grid-cols-2 sm:grid-cols-4 gap-3' : ''
+              }`}
             >
               {imagesList.map((imgUrl, idx) => {
                 const isSelected = currentDisplayImage === imgUrl;
@@ -147,10 +163,11 @@ export default function ProductGallery({
                     key={idx}
                     type="button"
                     onClick={() => setActiveImage(imgUrl)}
-                    className={`relative group h-28 sm:h-36 rounded-panel overflow-hidden border transition-all cursor-pointer p-2 flex items-center justify-center shrink-0 ${isSelected
-                        ? 'border-[var(--lagoon)] ring-2 ring-[var(--lagoon)]/30 bg-[var(--paper)] shadow-md'
-                        : 'border-[var(--hairline)] bg-[var(--paper)] hover:border-[var(--lagoon)]'
-                      } ${showArrows ? 'w-24 sm:w-28' : 'w-full'}`}
+                    className={`relative group h-28 sm:h-36 rounded-panel overflow-hidden border transition-all cursor-pointer p-2 flex items-center justify-center shrink-0 ${
+                      isSelected
+                        ? 'border-[var(--evergreen)] ring-2 ring-[var(--evergreen)]/30 bg-[var(--paper)] shadow-md'
+                        : 'border-[var(--hairline)] bg-[var(--paper)] hover:border-[var(--evergreen)]'
+                    } ${showArrows ? 'w-24 sm:w-28' : 'w-full'}`}
                     title={`View preview image ${idx + 1}`}
                   >
                     <img
@@ -168,7 +185,7 @@ export default function ProductGallery({
               <button
                 type="button"
                 onClick={() => scrollCarousel('right')}
-                className="p-2 rounded-full border border-[var(--hairline)] bg-[var(--paper)] text-[var(--ink)] hover:text-[var(--lagoon)] hover:border-[var(--lagoon)] shrink-0 shadow-sm transition-all cursor-pointer z-10"
+                className="p-2 rounded-full border border-[var(--hairline)] bg-[var(--paper)] text-[var(--ink)] hover:text-[var(--evergreen)] hover:border-[var(--evergreen)] shrink-0 shadow-xs transition-all cursor-pointer z-10"
                 aria-label="Scroll right"
               >
                 <ChevronRight className="w-4 h-4" />
@@ -182,7 +199,9 @@ export default function ProductGallery({
       {fullscreenImage && (
         <div
           onClick={() => setFullscreenImage(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm p-4 cursor-zoom-out"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm p-4 cursor-zoom-out animate-in fade-in duration-200"
+          role="dialog"
+          aria-modal="true"
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -191,9 +210,9 @@ export default function ProductGallery({
             <button
               type="button"
               onClick={() => setFullscreenImage(null)}
-              className="absolute -top-10 right-0 text-white font-bold text-xs bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-pill cursor-pointer"
+              className="absolute -top-12 right-0 text-white font-bold text-xs bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-pill cursor-pointer flex items-center gap-1.5"
             >
-              ✕ Close Preview
+              <X className="w-4 h-4" /> Close
             </button>
             <img
               src={fullscreenImage}

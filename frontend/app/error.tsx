@@ -14,7 +14,7 @@ export default function Error({
   }, [error]);
 
   return (
-    <div className="max-w-container mx-auto px-4 py-16 text-center space-y-4">
+    <div className="w-full px-4 sm:px-6 lg:px-8 py-16 text-center space-y-4">
       <h2 className="text-2xl font-display font-bold text-[var(--ink)]">Something went wrong!</h2>
       <p className="text-sm text-[var(--slate)] max-w-md mx-auto">
         {error.message || 'An unexpected error occurred while loading this page.'}

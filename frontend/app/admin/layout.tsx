@@ -1,8 +1,9 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import Logo from '@/components/ui/Logo';
 import {
   LayoutDashboard,
   FileText,
@@ -13,10 +14,39 @@ import {
   Settings,
   LogOut,
   ExternalLink,
+  GraduationCap,
+  Compass,
 } from 'lucide-react';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
+
+  // Route protection: ensure user is logged in as admin
+  useEffect(() => {
+    if (pathname === '/admin/login') return;
+
+    let isMounted = true;
+    async function verifyAdmin() {
+      try {
+        const res = await fetch('/api/auth/me');
+        if (!res.ok) {
+          router.replace('/admin/login');
+          return;
+        }
+        const data = await res.json();
+        if (!data.user || data.user.role !== 'admin') {
+          router.replace('/admin/login');
+        }
+      } catch (err) {
+        if (isMounted) router.replace('/admin/login');
+      }
+    }
+    verifyAdmin();
+    return () => {
+      isMounted = false;
+    };
+  }, [pathname, router]);
 
   // Do not wrap login page in admin navigation sidebar
   if (pathname === '/admin/login') {
@@ -32,6 +62,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     { name: 'Dashboard', href: '/admin/dashboard', icon: LayoutDashboard },
     { name: 'Posts', href: '/admin/posts', icon: FileText },
     { name: 'Products', href: '/admin/products', icon: ShoppingBag },
+    { name: 'Courses', href: '/admin/courses', icon: GraduationCap },
+    { name: 'Roadmaps', href: '/admin/roadmaps', icon: Compass },
     { name: 'Media', href: '/admin/media', icon: ImageIcon },
     { name: 'Comments', href: '/admin/comments', icon: MessageSquare },
     { name: 'Audience', href: '/admin/audience', icon: Users },
@@ -44,16 +76,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <aside className="w-64 border-r border-[var(--hairline)] bg-[var(--paper)] flex flex-col justify-between p-4 shrink-0">
         <div className="space-y-6">
           {/* Logo Brand */}
-          <div className="flex items-center gap-2 px-3 py-2 border-b border-[var(--hairline)] pb-4">
-            <div className="flex items-center gap-[3px] h-4">
-              <span className="w-1 h-4 bg-[#0F7C8A] rounded-xs" />
-              <span className="w-1 h-4 bg-[#F6B82E] rounded-xs" />
-              <span className="w-1 h-4 bg-[#EE6C57] rounded-xs" />
-            </div>
-            <span className="font-display font-bold text-base text-[var(--ink)]">
-              Fairo <span className="text-[10px] uppercase font-mono text-[var(--slate)] font-semibold">CMS</span>
+          <Link href="/admin/dashboard" className="flex items-center justify-between px-3 py-2 border-b border-[var(--hairline)] pb-4 group" aria-label="Admin Dashboard">
+            <Logo variant="full" className="h-6 transition-opacity group-hover:opacity-90" />
+            <span className="text-[10px] uppercase font-mono text-[var(--slate)] font-semibold px-1.5 py-0.5 bg-[var(--daylight)] rounded border border-[var(--hairline)]">
+              CMS
             </span>
-          </div>
+          </Link>
 
           {/* Navigation Links */}
           <nav className="space-y-1">

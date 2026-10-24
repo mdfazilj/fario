@@ -1,145 +1,412 @@
-@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;700&family=JetBrains+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap');
-
-:root {
-  --daylight: #F7F9FC;
-  --paper: #FFFFFF;
-  --ink: #14213D;
-  --slate: #5A6478;
-  --lagoon: #0F7C8A;
-  --marigold: #F6B82E;
-  --lilac: #EEF0FD;
-  --mint: #E6F4F1;
-  --hairline: #E3E8F0;
-  --success: #17774A;
-  --warning: #8F5A0A;
-  --danger: #C93C3C;
-
-  /* product spines */
-  --spine-ebook: #0F7C8A;
-  --spine-template: #F6B82E;
-  --spine-course: #EE6C57;
-  --spine-dataset: #6F63E0;
-  --spine-software: #3FA36B;
-  --spine-prompts: #3B9AE1;
-  --spine-design: #D94F86;
-  --spine-other: #8A93A6;
-
-  --radius-control: 8px;
-  --radius-panel: 14px;
-  --radius-pill: 999px;
-  --shadow-1: 0 1px 2px rgba(20, 33, 61, .06), 0 4px 16px rgba(20, 33, 61, .06);
-  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
-  --font-reading: "Source Serif 4", Georgia, serif;
-  --font-code: "JetBrains Mono", ui-monospace, monospace;
-}
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap');
+@import './tokens.css';
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
+  *,
+  *::before,
+  *::after {
+    border-color: var(--hairline);
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--daylight);
+    color: var(--ink);
+    width: 100%;
+  }
+
   body {
     background-color: var(--daylight);
     color: var(--ink);
     font-family: var(--font-display);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+    width: 100%;
+    margin: 0;
+    padding: 0;
   }
 
-  h1,
-  h2,
-  h3,
-  h4,
-  h5,
-  h6 {
+  h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-display);
     color: var(--ink);
     font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  ::selection {
+    background-color: var(--citron);
+    color: var(--ink);
   }
 }
 
-/* Custom typography for blog posts */
+/* ==========================================================================
+   Motion System Primitives & Editorial Hierarchy
+   ========================================================================== */
+
+/* Motion Reveal (Safe fallback: opacity: 1 by default, animate when .motion-ready) */
+.motion-reveal {
+  opacity: 1;
+  transform: none;
+  transition: opacity var(--motion-reveal) var(--ease-editorial),
+              transform var(--motion-reveal) var(--ease-editorial);
+}
+
+.motion-ready .motion-reveal {
+  opacity: 0;
+  transform: translateY(var(--reveal-distance));
+}
+
+.motion-ready .motion-reveal.is-revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Masked Heading Line Clip */
+.masked-heading-line {
+  display: block;
+  overflow: hidden;
+  line-height: 1.15;
+}
+
+.masked-line-inner {
+  display: block;
+  transform: translateY(0);
+  transition: transform 700ms var(--ease-editorial);
+}
+
+.motion-ready .masked-line-inner {
+  transform: translateY(105%);
+}
+
+.motion-ready .is-revealed .masked-line-inner,
+.motion-ready .masked-heading-line.is-revealed .masked-line-inner {
+  transform: translateY(0);
+}
+
+/* Tactile Card Elevation */
+.card-tactile {
+  background-color: var(--paper);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-1);
+  transition: transform 0.2s var(--ease-editorial),
+              box-shadow 0.2s var(--ease-editorial),
+              border-color 0.2s var(--ease-editorial);
+}
+
+.card-tactile:hover {
+  transform: translateY(-1.5px);
+  box-shadow: 0 6px 20px rgba(32, 35, 31, 0.06);
+  border-color: rgba(36, 92, 75, 0.28);
+}
+
+/* Image Zoom Frame */
+.img-zoom-frame {
+  overflow: hidden;
+  position: relative;
+}
+
+.img-zoom-frame img {
+  transition: transform 400ms var(--ease-editorial);
+}
+
+.card-tactile:hover .img-zoom-frame img,
+.img-zoom-frame:hover img {
+  transform: scale(1.02);
+}
+
+/* Evergreen Tactile Buttons */
+.btn-evergreen {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.55rem 1.15rem;
+  font-family: var(--font-display);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #FFFFFF !important;
+  background-color: var(--evergreen);
+  border: 1px solid var(--evergreen);
+  border-radius: var(--radius-control);
+  text-decoration: none !important;
+  box-shadow: 0 1px 2px rgba(36, 92, 75, 0.15);
+  transition: background-color 0.18s var(--ease-editorial),
+              border-color 0.18s var(--ease-editorial),
+              transform 0.15s var(--ease-editorial),
+              box-shadow 0.18s var(--ease-editorial);
+  cursor: pointer;
+}
+
+.btn-evergreen:hover {
+  background-color: var(--evergreen-hover);
+  border-color: var(--evergreen-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgba(36, 92, 75, 0.22);
+}
+
+.btn-evergreen:hover svg {
+  transform: translateX(2px);
+}
+
+.btn-evergreen svg {
+  transition: transform 0.2s var(--ease-editorial);
+}
+
+.btn-evergreen:active {
+  transform: translateY(0);
+}
+
+/* Secondary / Tactile Action Button */
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.55rem 1.15rem;
+  font-family: var(--font-display);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  background-color: var(--paper);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-control);
+  box-shadow: 0 1px 2px rgba(32, 35, 31, 0.03);
+  text-decoration: none !important;
+  transition: background-color 0.18s var(--ease-editorial),
+              border-color 0.18s var(--ease-editorial),
+              color 0.18s var(--ease-editorial),
+              transform 0.15s var(--ease-editorial),
+              box-shadow 0.18s var(--ease-editorial);
+  cursor: pointer;
+}
+
+.btn-secondary:hover {
+  background-color: var(--paper-warm);
+  border-color: rgba(36, 92, 75, 0.35);
+  color: var(--evergreen);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 6px rgba(32, 35, 31, 0.05);
+}
+
+.btn-secondary:hover svg {
+  transform: translateX(2px);
+}
+
+.btn-secondary svg {
+  transition: transform 0.2s var(--ease-editorial);
+}
+
+.btn-secondary:active {
+  transform: translateY(0);
+}
+
+/* Tactile Button that changes color into green on cursor touch/hover */
+.btn-outline-hover-green {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1.15rem;
+  font-family: var(--font-display);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  background-color: var(--paper);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-control);
+  box-shadow: 0 1px 2px rgba(32, 35, 31, 0.04);
+  text-decoration: none !important;
+  transition: all 0.2s var(--ease-editorial);
+  cursor: pointer;
+}
+
+.btn-outline-hover-green:hover {
+  background-color: var(--evergreen) !important;
+  border-color: var(--evergreen) !important;
+  color: #FFFFFF !important;
+  transform: translateY(-1.5px);
+  box-shadow: 0 4px 12px rgba(36, 92, 75, 0.22);
+}
+
+.btn-outline-hover-green:hover svg {
+  color: #FFFFFF !important;
+  transform: translateX(2px);
+}
+
+.btn-outline-hover-green svg {
+  transition: transform 0.2s var(--ease-editorial), color 0.2s var(--ease-editorial);
+}
+
+.btn-outline-hover-green:active {
+  transform: translateY(0);
+}
+
+/* Custom Desktop Cursor (Disabled on coarse pointer & reduced-motion) */
+.custom-cursor-dot {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 8px;
+  height: 8px;
+  background-color: var(--evergreen);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9999;
+  transform: translate(-50%, -50%);
+  transition: transform 0.1s ease-out, opacity 0.2s ease-out;
+}
+
+.custom-cursor-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 32px;
+  height: 32px;
+  border: 1.5px solid rgba(36, 92, 75, 0.4);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9998;
+  transform: translate(-50%, -50%);
+  transition: width 0.25s var(--ease-editorial),
+              height 0.25s var(--ease-editorial),
+              border-color 0.25s var(--ease-editorial),
+              background-color 0.25s var(--ease-editorial);
+}
+
+.cursor-hover .custom-cursor-ring {
+  width: 48px;
+  height: 48px;
+  border-color: var(--evergreen);
+  background-color: rgba(36, 92, 75, 0.06);
+}
+
+.cursor-labelled .custom-cursor-ring {
+  border-color: var(--evergreen);
+  background-color: var(--evergreen);
+  box-shadow: 0 4px 14px rgba(36, 92, 75, 0.35);
+}
+
+.cursor-labelled .custom-cursor-dot {
+  opacity: 0;
+}
+
+/* High-contrast cursor over green buttons (avoids green-on-green clashing) */
+.cursor-light .custom-cursor-dot {
+  background-color: #FFFFFF !important;
+}
+
+.cursor-light .custom-cursor-ring {
+  border-color: rgba(255, 255, 255, 0.9) !important;
+  background-color: rgba(255, 255, 255, 0.16) !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+}
+
+
+/* Editorial Links with Smooth Underline Draw */
+.link-editorial {
+  position: relative;
+  color: var(--evergreen);
+  font-weight: 600;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.link-editorial::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: 100%;
+  height: 1.5px;
+  background-color: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s var(--ease-editorial);
+}
+
+.link-editorial:hover::after {
+  transform: scaleX(1);
+}
+
+.link-editorial:hover svg {
+  transform: translateX(3px);
+}
+
+.link-editorial svg {
+  transition: transform 0.25s var(--ease-editorial);
+}
+
+/* Editorial Reading Typography */
 .prose-reading {
   font-family: var(--font-reading);
-  font-size: 19px;
-  line-height: 1.7;
+  font-size: 1.1875rem; /* 19px */
+  line-height: 1.75;
   color: var(--ink);
 }
 
 .prose-reading p {
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.6rem;
 }
 
 .prose-reading h2 {
   font-family: var(--font-display);
-  font-size: 1.875rem;
-  line-height: 1.3;
-  margin-top: 2.5rem;
+  font-size: 1.85rem;
+  line-height: 1.25;
+  margin-top: 2.75rem;
   margin-bottom: 1rem;
+  color: var(--ink);
 }
 
 .prose-reading h3 {
   font-family: var(--font-display);
   font-size: 1.35rem;
   line-height: 1.3;
-  margin-top: 2rem;
+  margin-top: 2.25rem;
   margin-bottom: 0.75rem;
+  color: var(--ink);
 }
 
 .prose-reading blockquote {
-  border-left: 3px solid var(--lagoon);
+  border-left: 3px solid var(--evergreen);
   padding-left: 1.25rem;
   font-style: italic;
   color: var(--slate);
-  margin: 1.5rem 0;
+  margin: 1.75rem 0;
+  background-color: var(--paper-warm);
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
 }
 
 .prose-reading pre,
 .prose-reading code {
   font-family: var(--font-code);
-  font-size: 0.9em;
+  font-size: 0.875em;
+  background-color: var(--paper-warm);
+  border: 1px solid var(--hairline);
+  padding: 0.2em 0.4em;
+  border-radius: 4px;
 }
 
-/* Rectangular Button Links in Posts */
-.prose-reading a,
-.btn-post-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.375rem;
-  padding: 0.45rem 1.15rem;
-  margin: 0.25rem 0.2rem;
-  font-family: var(--font-display);
-  font-size: 0.875rem;
-  font-weight: 700;
-  color: #ffffff !important;
-  background-color: var(--lagoon);
-  border: 1px solid var(--lagoon);
-  border-radius: var(--radius-control);
-  text-decoration: none !important;
-  box-shadow: 0 1px 3px rgba(15, 124, 138, 0.2);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  cursor: pointer;
-  width: fit-content;
-  max-width: 100%;
-}
-
-.prose-reading a:hover,
-.btn-post-link:hover {
-  background-color: var(--ink);
-  border-color: var(--ink);
-  color: #ffffff !important;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(20, 33, 61, 0.2);
-}
-
-/* Sidenote / Margin note styling */
+/* Sidenotes */
 .sidenote-anchor {
   background-color: rgba(246, 184, 46, 0.25);
   border-bottom: 2px dashed var(--marigold);
   cursor: pointer;
-  padding: 0 2px;
-  border-radius: 2px;
+  padding: 0 4px;
+  border-radius: 3px;
   transition: background-color 0.2s;
 }
 
@@ -149,9 +416,9 @@
 
 .sidenote-card {
   background-color: #FFFDF5;
-  border: 1px solid rgba(246, 184, 46, 0.5);
+  border: 1px solid rgba(246, 184, 46, 0.4);
   border-left: 4px solid var(--marigold);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   padding: 0.85rem 1rem;
   font-family: var(--font-display);
   font-size: 0.875rem;
@@ -177,52 +444,111 @@
 .callout-block {
   background-color: var(--mint);
   border: 1px solid var(--hairline);
-  border-left: 4px solid var(--lagoon);
-  border-radius: 8px;
+  border-left: 4px solid var(--evergreen);
+  border-radius: var(--radius-control);
   padding: 1rem 1.25rem;
   margin: 1.5rem 0;
 }
 
-/* Spine Animations */
-@keyframes spineSettle {
-  0% {
-    transform: translateY(-20px) rotate(-6deg);
-    opacity: 0;
-  }
-
-  60% {
-    transform: translateY(2px) rotate(1deg);
-    opacity: 1;
-  }
-
-  100% {
-    transform: translateY(0) rotate(0deg);
-    opacity: 1;
-  }
+/* Learning Workspace Prose & Code Full-Width Support */
+.prose-fairo pre {
+  max-width: 100%;
+  overflow-x: auto;
+  border-radius: var(--radius-panel);
+  padding: 1.15rem 1.35rem;
+  background-color: var(--ink);
+  color: #f8fafc;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.65;
+  border: 1px solid var(--hairline);
 }
 
-.spine-anim-1 {
-  animation: spineSettle 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.1s forwards;
+.prose-fairo code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  padding: 0.15em 0.35em;
+  border-radius: 4px;
+  background-color: rgba(36, 92, 75, 0.08);
+  color: var(--evergreen);
 }
 
-.spine-anim-2 {
-  animation: spineSettle 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.2s forwards;
+.prose-fairo pre code {
+  background-color: transparent;
+  color: inherit;
+  padding: 0;
+  border-radius: 0;
 }
 
-.spine-anim-3 {
-  animation: spineSettle 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.3s forwards;
+.prose-fairo img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-panel);
 }
 
-.spine-anim-4 {
-  animation: spineSettle 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.4s forwards;
+.prose-fairo table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.5rem 0;
 }
 
+.prose-fairo th,
+.prose-fairo td {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--hairline);
+}
+
+.prose-fairo th {
+  background-color: var(--paper-warm);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* Desk Shelf Spring Physics */
+@keyframes spineFloat {
+  0% { transform: translateY(-18px) rotate(-4deg); opacity: 0; }
+  60% { transform: translateY(2px) rotate(1deg); opacity: 1; }
+  100% { transform: translateY(0) rotate(0deg); opacity: 1; }
+}
+
+.spine-anim-1 { animation: spineFloat 0.6s var(--ease-spring) 0.1s forwards; }
+.spine-anim-2 { animation: spineFloat 0.6s var(--ease-spring) 0.2s forwards; }
+.spine-anim-3 { animation: spineFloat 0.6s var(--ease-spring) 0.3s forwards; }
+.spine-anim-4 { animation: spineFloat 0.6s var(--ease-spring) 0.4s forwards; }
+
+/* Accessible Reduced Motion Overrides */
 @media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .motion-ready .motion-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .motion-ready .masked-line-inner {
+    transform: none !important;
+  }
+
+  .custom-cursor-dot,
+  .custom-cursor-ring {
+    display: none !important;
+  }
 
   .spine-anim-1,
   .spine-anim-2,
   .spine-anim-3,
   .spine-anim-4 {
     animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
   }
 }

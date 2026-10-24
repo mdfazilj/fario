@@ -3,7 +3,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import ProductCard from '@/components/ui/ProductCard';
-import ProductSpine from '@/components/ui/ProductSpine';
 import { ChevronLeft, ChevronRight, Package, Sparkles, ArrowRight, CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
 
@@ -53,7 +52,7 @@ export default function ShelfFilterGrid({
   // Top featured product (first product in list)
   const featuredProduct = products.length > 0 ? products[0] : null;
 
-  // Scroll handler for the 3-card carousel row (matching left & right arrows in sketch)
+  // Scroll handler for the card carousel row
   const checkScroll = () => {
     if (scrollTrackRef.current) {
       const { scrollLeft, scrollWidth, clientWidth } = scrollTrackRef.current;
@@ -78,27 +77,21 @@ export default function ShelfFilterGrid({
 
   return (
     <div className="space-y-10">
-      {/* TOP FEATURED CONTAINER (Matching Top Large Box in Sketch) */}
+      {/* TOP FEATURED CONTAINER */}
       {featuredProduct && (
-        <section className="relative overflow-hidden bg-[var(--paper)] border border-[var(--hairline)] rounded-panel p-6 sm:p-8 lg:p-10 shadow-shelf transition-all">
-          {/* Subtle background glow effect */}
-          <div
-            className="absolute -top-24 -right-24 w-96 h-96 rounded-full blur-3xl opacity-15 pointer-events-none"
-            style={{ backgroundColor: featuredProduct.productType?.colorHex || '#0F7C8A' }}
-          />
-
+        <section className="relative overflow-hidden bg-[var(--paper)] border border-[var(--hairline)] rounded-panel p-6 sm:p-8 lg:p-10 shadow-subtle transition-all">
           <div className="relative z-10 space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] pb-4">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-[var(--daylight)] border border-[var(--hairline)] text-[var(--ink)]">
-                <Sparkles className="w-3.5 h-3.5 text-[var(--lagoon)]" />
+              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-control text-[11px] font-mono font-semibold bg-[var(--daylight)] border border-[var(--hairline)] text-[var(--ink)]">
+                <Sparkles className="w-3.5 h-3.5 text-[var(--evergreen)]" />
                 <span className="uppercase tracking-wider">Featured Release</span>
               </div>
               <div className="flex items-center gap-2 text-xs font-mono text-[var(--slate)]">
                 <span
                   className="w-2.5 h-2.5 rounded-full inline-block"
-                  style={{ backgroundColor: featuredProduct.productType?.colorHex || '#0F7C8A' }}
+                  style={{ backgroundColor: featuredProduct.productType?.colorHex || '#245C4B' }}
                 />
-                <span className="font-bold text-[var(--ink)] uppercase">
+                <span className="font-semibold text-[var(--ink)] uppercase">
                   {featuredProduct.productType?.name || 'Digital Asset'}
                 </span>
                 {featuredProduct.version && <span>• v{featuredProduct.version}</span>}
@@ -121,7 +114,7 @@ export default function ShelfFilterGrid({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
                     {featuredProduct.features.slice(0, 4).map((feat: any) => (
                       <div key={feat.id || feat.featureText} className="flex items-center gap-2 text-xs text-[var(--ink)] font-medium">
-                        <CheckCircle2 className="w-4 h-4 text-[var(--lagoon)] shrink-0" />
+                        <CheckCircle2 className="w-4 h-4 text-[var(--evergreen)] shrink-0" />
                         <span>{feat.featureText}</span>
                       </div>
                     ))}
@@ -133,7 +126,7 @@ export default function ShelfFilterGrid({
               <div className="lg:col-span-4 flex flex-col items-start lg:items-end justify-center gap-3">
                 <Link
                   href={`/stuff/${featuredProduct.slug}`}
-                  className="w-full sm:w-auto px-6 py-3.5 text-xs font-bold text-white bg-[var(--lagoon)] rounded-control hover:opacity-95 shadow-md inline-flex items-center justify-center gap-2 transition-transform active:scale-95 text-center"
+                  className="btn-evergreen w-full sm:w-auto py-3 px-5 text-xs font-semibold"
                 >
                   <span>Explore Featured Item</span>
                   <ArrowRight className="w-4 h-4" />
@@ -147,26 +140,25 @@ export default function ShelfFilterGrid({
         </section>
       )}
 
-
-      {/* CATEGORY FILTER PILLS & NAVIGATION ARROWS HEADER */}
+      {/* CATEGORY FILTER TABS & NAVIGATION ARROWS HEADER */}
       <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--hairline)] pb-4">
-          {/* Category Filter Pills */}
+          {/* Category Filter Tabs */}
           <div className="flex items-center gap-2 overflow-x-auto scrollbar-none py-1">
-            {/* "All Categories" Pill */}
+            {/* "All Items" Tab */}
             <button
               type="button"
               onClick={() => handleSelectType('')}
-              className={`px-4 py-2 text-xs font-bold rounded-full transition-all shrink-0 cursor-pointer flex items-center justify-center ${
+              className={`px-3.5 py-1.5 text-xs font-mono font-semibold rounded-control transition-all shrink-0 cursor-pointer flex items-center justify-center ${
                 !activeSlug
-                  ? 'bg-[var(--lagoon)] text-white shadow-xs border border-[var(--lagoon)]'
-                  : 'bg-[var(--paper)] text-[var(--ink)] border border-[var(--hairline)] hover:border-[var(--lagoon)] shadow-xs'
+                  ? 'bg-[var(--evergreen)] text-white shadow-xs border border-[var(--evergreen)]'
+                  : 'bg-[var(--paper)] text-[var(--ink)] border border-[var(--hairline)] hover:border-[var(--evergreen)]/60 shadow-xs'
               }`}
             >
               All Items ({products.length})
             </button>
 
-            {/* Category Pills with Color Dots */}
+            {/* Category Tabs with Color Dots */}
             {productTypes.map((pt) => {
               const isActive = activeSlug === pt.slug;
               const count = products.filter((p) => p.productType?.slug === pt.slug).length;
@@ -176,14 +168,14 @@ export default function ShelfFilterGrid({
                   key={pt.id}
                   type="button"
                   onClick={() => handleSelectType(pt.slug)}
-                  className={`px-4 py-2 text-xs font-bold rounded-full transition-all shrink-0 flex items-center gap-2 cursor-pointer ${
+                  className={`px-3.5 py-1.5 text-xs font-mono font-semibold rounded-control transition-all shrink-0 flex items-center gap-2 cursor-pointer ${
                     isActive
-                      ? 'bg-[var(--lagoon)] text-white shadow-xs border border-[var(--lagoon)]'
-                      : 'bg-[var(--paper)] text-[var(--ink)] border border-[var(--hairline)] hover:border-[var(--lagoon)] shadow-xs'
+                      ? 'bg-[var(--evergreen)] text-white shadow-xs border border-[var(--evergreen)]'
+                      : 'bg-[var(--paper)] text-[var(--ink)] border border-[var(--hairline)] hover:border-[var(--evergreen)]/60 shadow-xs'
                   }`}
                 >
                   <span
-                    className="w-2.5 h-2.5 rounded-full shrink-0 transition-transform"
+                    className="w-2 h-2 rounded-full shrink-0 transition-transform"
                     style={{ backgroundColor: isActive ? '#FFFFFF' : pt.colorHex }}
                   />
                   <span className="whitespace-nowrap">{pt.name} ({count})</span>
@@ -192,20 +184,20 @@ export default function ShelfFilterGrid({
             })}
           </div>
 
-          {/* Carousel Arrow Navigation Buttons (Matching Left <- and Right -> Arrows in Sketch) */}
+          {/* Carousel Arrow Navigation Buttons */}
           <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
             <button
               type="button"
               onClick={() => handleScroll('left')}
               disabled={!canScrollLeft}
               aria-label="Previous items"
-              className={`p-2.5 rounded-full border transition-all flex items-center justify-center ${
+              className={`p-2 rounded-control border transition-all flex items-center justify-center ${
                 canScrollLeft
-                  ? 'bg-[var(--paper)] border-[var(--hairline)] text-[var(--ink)] hover:bg-[var(--lagoon)] hover:text-white hover:border-[var(--lagoon)] cursor-pointer shadow-xs active:scale-95'
+                  ? 'bg-[var(--paper)] border-[var(--hairline)] text-[var(--ink)] hover:bg-[var(--evergreen)] hover:text-white hover:border-[var(--evergreen)] cursor-pointer shadow-xs active:scale-95'
                   : 'bg-[var(--daylight)] border-[var(--hairline)] text-[var(--slate)] opacity-40 cursor-not-allowed'
               }`}
             >
-              <ChevronLeft className="w-5 h-5" />
+              <ChevronLeft className="w-4 h-4" />
             </button>
 
             <button
@@ -213,18 +205,18 @@ export default function ShelfFilterGrid({
               onClick={() => handleScroll('right')}
               disabled={!canScrollRight}
               aria-label="Next items"
-              className={`p-2.5 rounded-full border transition-all flex items-center justify-center ${
+              className={`p-2 rounded-control border transition-all flex items-center justify-center ${
                 canScrollRight
-                  ? 'bg-[var(--paper)] border-[var(--hairline)] text-[var(--ink)] hover:bg-[var(--lagoon)] hover:text-white hover:border-[var(--lagoon)] cursor-pointer shadow-xs active:scale-95'
+                  ? 'bg-[var(--paper)] border-[var(--hairline)] text-[var(--ink)] hover:bg-[var(--evergreen)] hover:text-white hover:border-[var(--evergreen)] cursor-pointer shadow-xs active:scale-95'
                   : 'bg-[var(--daylight)] border-[var(--hairline)] text-[var(--slate)] opacity-40 cursor-not-allowed'
               }`}
             >
-              <ChevronRight className="w-5 h-5" />
+              <ChevronRight className="w-4 h-4" />
             </button>
           </div>
         </div>
 
-        {/* BOTTOM 3-CARD CAROUSEL ROW (Matching 3 vertical cards + left & right arrows in Sketch) */}
+        {/* 3-CARD CAROUSEL ROW */}
         {filteredProducts.length === 0 ? (
           <div className="p-12 text-center bg-[var(--paper)] border border-[var(--hairline)] rounded-panel space-y-3">
             <Package className="w-8 h-8 text-[var(--slate)] mx-auto opacity-60" />
@@ -235,42 +227,42 @@ export default function ShelfFilterGrid({
             <button
               type="button"
               onClick={() => handleSelectType('')}
-              className="px-4 py-2 text-xs font-bold text-white bg-[var(--lagoon)] rounded-control hover:opacity-95"
+              className="btn-evergreen text-xs font-bold py-2 px-4"
             >
               Show All Products
             </button>
           </div>
         ) : (
           <div className="relative group">
-            {/* Left Scroll Overlay Arrow Button (Floating Left Arrow <-) */}
+            {/* Left Scroll Overlay Arrow Button */}
             {canScrollLeft && (
               <button
                 type="button"
                 onClick={() => handleScroll('left')}
-                className="hidden lg:flex absolute -left-5 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-[var(--paper)] border border-[var(--hairline)] text-[var(--ink)] shadow-md items-center justify-center hover:bg-[var(--lagoon)] hover:text-white transition-all cursor-pointer"
+                className="hidden lg:flex absolute -left-5 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-[var(--paper)] border border-[var(--hairline)] text-[var(--ink)] shadow-md items-center justify-center hover:bg-[var(--evergreen)] hover:text-white transition-all cursor-pointer"
                 aria-label="Scroll left"
               >
                 <ChevronLeft className="w-6 h-6" />
               </button>
             )}
 
-            {/* Right Scroll Overlay Arrow Button (Floating Right Arrow ->) */}
+            {/* Right Scroll Overlay Arrow Button */}
             {canScrollRight && (
               <button
                 type="button"
                 onClick={() => handleScroll('right')}
-                className="hidden lg:flex absolute -right-5 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-[var(--paper)] border border-[var(--hairline)] text-[var(--ink)] shadow-md items-center justify-center hover:bg-[var(--lagoon)] hover:text-white transition-all cursor-pointer"
+                className="hidden lg:flex absolute -right-5 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-[var(--paper)] border border-[var(--hairline)] text-[var(--ink)] shadow-md items-center justify-center hover:bg-[var(--evergreen)] hover:text-white transition-all cursor-pointer"
                 aria-label="Scroll right"
               >
                 <ChevronRight className="w-6 h-6" />
               </button>
             )}
 
-            {/* Horizontal Track of 3 Cards Side-By-Side (Matching Sketch) */}
+            {/* Horizontal Track of Cards Side-By-Side */}
             <div
               ref={scrollTrackRef}
               onScroll={checkScroll}
-              className="grid grid-flow-col auto-cols-[100%] md:auto-cols-[calc(33.333%-1rem)] gap-6 overflow-x-auto scroll-smooth snap-x snap-mandatory scrollbar-none py-2 px-1"
+              className="grid grid-flow-col auto-cols-[100%] sm:auto-cols-[calc(50%-0.75rem)] md:auto-cols-[calc(33.333%-1rem)] xl:auto-cols-[calc(25%-1.125rem)] gap-6 overflow-x-auto scroll-smooth snap-x snap-mandatory scrollbar-none py-2 px-1"
             >
               {filteredProducts.map((prod) => (
                 <div key={prod.id} className="snap-start flex flex-col h-full">

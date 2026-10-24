@@ -1,32 +1,63 @@
 :root {
-  --daylight: #F7F9FC;
-  --paper: #FFFFFF;
-  --ink: #14213D;
-  --slate: #5A6478;
-  --lagoon: #0F7C8A;
-  --marigold: #F6B82E;
-  --lilac: #EEF0FD;
-  --mint: #E6F4F1;
-  --hairline: #E3E8F0;
+  /* Brand Strategy: Warm Porcelain Light Theme */
+  --daylight: #F6F3EB;       /* Warm porcelain main canvas */
+  --paper: #FFFFFF;          /* Elevated pure white card surfaces */
+  --paper-warm: #FBF9F4;     /* Soft warm tactile card surface */
+  --ink: #20231F;            /* Deep forest ink for primary text */
+  --slate: #5F635E;          /* Calibrated warm grey for secondary text */
+  --hairline: #E2DDD5;       /* Warm tactile border and fine rules */
+  --hairline-subtle: #EBE6DC;/* Ultra-soft divider */
+
+  /* Action Language */
+  --evergreen: #245C4B;      /* Primary interactive evergreen */
+  --evergreen-hover: #1B473A;/* Hover state */
+  --lagoon: #245C4B;         /* Semantic compatibility alias for evergreen */
+  --lagoon-light: #E8F2EC;   /* Soft evergreen tint */
+
+  /* Editorial Accents */
+  --persimmon: #F06449;      /* Warm persimmon editorial highlight */
+  --citron: #D5E76C;         /* Citron micro-moment badge */
+  --marigold: #F6B82E;       /* Warm marigold */
+  --lilac: #EEF0FD;          /* Soft lilac */
+  --mint: #E8F2EC;           /* Soft mint */
+
+  /* System Feedback */
   --success: #17774A;
   --warning: #8F5A0A;
   --danger: #C93C3C;
 
-  /* product spines */
-  --spine-ebook: #0F7C8A;
+  /* Tactile Product Spines */
+  --spine-ebook: #245C4B;
   --spine-template: #F6B82E;
-  --spine-course: #EE6C57;
+  --spine-course: #F06449;
   --spine-dataset: #6F63E0;
   --spine-software: #3FA36B;
   --spine-prompts: #3B9AE1;
   --spine-design: #D94F86;
   --spine-other: #8A93A6;
 
-  --radius-control: 8px;
-  --radius-panel: 14px;
+  /* Tactile Radii */
+  --radius-control: 6px;
+  --radius-panel: 10px;
   --radius-pill: 999px;
-  --shadow-1: 0 1px 2px rgba(20, 33, 61, .06), 0 4px 16px rgba(20, 33, 61, .06);
-  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+
+  /* Shadows with Warm Ink Tones */
+  --shadow-1: 0 1px 3px rgba(32, 35, 31, 0.05), 0 4px 16px rgba(32, 35, 31, 0.04);
+  --shadow-card: 0 2px 8px rgba(32, 35, 31, 0.04), 0 12px 28px rgba(32, 35, 31, 0.06);
+  --shadow-hover: 0 8px 24px rgba(32, 35, 31, 0.08), 0 20px 48px rgba(32, 35, 31, 0.08);
+
+  /* Typography */
+  --font-display: "Bricolage Grotesque", system-ui, -apple-system, sans-serif;
   --font-reading: "Source Serif 4", Georgia, serif;
   --font-code: "JetBrains Mono", ui-monospace, monospace;
+
+  /* Motion Tokens */
+  --motion-fast: 160ms;
+  --motion-ui: 240ms;
+  --motion-reveal: 350ms;
+  --motion-stagger: 60ms;
+  --ease-editorial: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-smooth: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --reveal-distance: 8px;
 }

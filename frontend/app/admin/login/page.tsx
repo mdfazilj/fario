@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Logo from '@/components/ui/Logo';
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -37,14 +38,12 @@ export default function AdminLoginPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-[var(--daylight)] px-4">
       <div className="w-full max-w-sm bg-[var(--paper)] border border-[var(--hairline)] rounded-panel p-8 shadow-shelf space-y-6">
-        <div className="text-center space-y-2">
-          <div className="flex items-center justify-center gap-[3px] h-5 mb-2">
-            <span className="w-1.5 h-5 bg-[#0F7C8A] rounded-xs" />
-            <span className="w-1.5 h-5 bg-[#F6B82E] rounded-xs" />
-            <span className="w-1.5 h-5 bg-[#EE6C57] rounded-xs" />
+        <div className="text-center space-y-3">
+          <div className="flex items-center justify-center mb-1">
+            <Logo variant="full" className="h-10" priority />
           </div>
-          <h1 className="font-display font-bold text-2xl text-[var(--ink)]">
-            Fairo CMS
+          <h1 className="text-xs font-mono font-semibold uppercase tracking-wider text-[var(--slate)]">
+            CMS Administration
           </h1>
           <p className="text-xs text-[var(--slate)]">
             Sign in to manage your journal essays, shelf products, and audience.

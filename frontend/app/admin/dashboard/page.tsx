@@ -6,6 +6,8 @@ export default async function AdminDashboardPage() {
   const publishedCount = await prisma.post.count({ where: { status: 'published' } });
   const draftsCount = await prisma.post.count({ where: { status: 'draft' } });
   const productsCount = await prisma.product.count({ where: { status: 'published' } });
+  const coursesCount = await prisma.course.count({ where: { status: 'published' } });
+  const roadmapsCount = await prisma.roadmap.count({ where: { status: 'published' } });
   const pageviewsCount = await prisma.pageView.count();
   const pendingCommentsCount = await prisma.comment.count({ where: { status: 'pending' } });
 
@@ -32,48 +34,70 @@ export default async function AdminDashboardPage() {
         </p>
       </div>
 
-      {/* 4 Key Figures Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      {/* 6 Key Figures Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
         <Link
           href="/admin/posts?status=published"
-          className="p-6 bg-[var(--paper)] border border-[var(--hairline)] rounded-panel shadow-shelf space-y-2 hover:-translate-y-0.5 transition-all"
+          className="p-5 bg-[var(--paper)] border border-[var(--hairline)] rounded-panel shadow-shelf space-y-1 hover:-translate-y-0.5 transition-all"
         >
-          <span className="text-xs font-bold uppercase tracking-wider text-[var(--slate)]">Published</span>
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--slate)] font-mono">Posts</span>
           <div className="flex items-center justify-between">
-            <span className="font-display font-bold text-3xl text-[var(--ink)]">{publishedCount}</span>
-            <span className="w-2.5 h-2.5 rounded-full bg-[var(--lagoon)]" />
+            <span className="font-display font-bold text-2xl text-[var(--ink)]">{publishedCount}</span>
+            <span className="w-2 h-2 rounded-full bg-[var(--lagoon)]" />
           </div>
         </Link>
 
         <Link
           href="/admin/posts?status=draft"
-          className="p-6 bg-[var(--paper)] border border-[var(--hairline)] rounded-panel shadow-shelf space-y-2 hover:-translate-y-0.5 transition-all"
+          className="p-5 bg-[var(--paper)] border border-[var(--hairline)] rounded-panel shadow-shelf space-y-1 hover:-translate-y-0.5 transition-all"
         >
-          <span className="text-xs font-bold uppercase tracking-wider text-[var(--slate)]">Drafts</span>
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--slate)] font-mono">Drafts</span>
           <div className="flex items-center justify-between">
-            <span className="font-display font-bold text-3xl text-[var(--ink)]">{draftsCount}</span>
-            <span className="w-2.5 h-2.5 rounded-full bg-[var(--marigold)]" />
+            <span className="font-display font-bold text-2xl text-[var(--ink)]">{draftsCount}</span>
+            <span className="w-2 h-2 rounded-full bg-[var(--marigold)]" />
           </div>
         </Link>
 
         <Link
           href="/admin/products"
-          className="p-6 bg-[var(--paper)] border border-[var(--hairline)] rounded-panel shadow-shelf space-y-2 hover:-translate-y-0.5 transition-all"
+          className="p-5 bg-[var(--paper)] border border-[var(--hairline)] rounded-panel shadow-shelf space-y-1 hover:-translate-y-0.5 transition-all"
         >
-          <span className="text-xs font-bold uppercase tracking-wider text-[var(--slate)]">Products</span>
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--slate)] font-mono">Products</span>
           <div className="flex items-center justify-between">
-            <span className="font-display font-bold text-3xl text-[var(--ink)]">{productsCount}</span>
-            <span className="w-2.5 h-2.5 rounded-full bg-[var(--spine-course)]" />
+            <span className="font-display font-bold text-2xl text-[var(--ink)]">{productsCount}</span>
+            <span className="w-2 h-2 rounded-full bg-[var(--spine-course)]" />
           </div>
         </Link>
 
-        <div className="p-6 bg-[var(--paper)] border border-[var(--hairline)] rounded-panel shadow-shelf space-y-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-[var(--slate)]">Views (30d)</span>
+        <Link
+          href="/admin/courses"
+          className="p-5 bg-[var(--paper)] border border-[var(--hairline)] rounded-panel shadow-shelf space-y-1 hover:-translate-y-0.5 transition-all"
+        >
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--slate)] font-mono">Courses</span>
           <div className="flex items-center justify-between">
-            <span className="font-display font-bold text-3xl text-[var(--ink)]">
+            <span className="font-display font-bold text-2xl text-[var(--ink)]">{coursesCount}</span>
+            <span className="w-2 h-2 rounded-full bg-[#EE6C57]" />
+          </div>
+        </Link>
+
+        <Link
+          href="/admin/roadmaps"
+          className="p-5 bg-[var(--paper)] border border-[var(--hairline)] rounded-panel shadow-shelf space-y-1 hover:-translate-y-0.5 transition-all"
+        >
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--slate)] font-mono">Roadmaps</span>
+          <div className="flex items-center justify-between">
+            <span className="font-display font-bold text-2xl text-[var(--ink)]">{roadmapsCount}</span>
+            <span className="w-2 h-2 rounded-full bg-[var(--evergreen)]" />
+          </div>
+        </Link>
+
+        <div className="p-5 bg-[var(--paper)] border border-[var(--hairline)] rounded-panel shadow-shelf space-y-1">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--slate)] font-mono">Views (30d)</span>
+          <div className="flex items-center justify-between">
+            <span className="font-display font-bold text-2xl text-[var(--ink)]">
               {pageviewsCount > 0 ? `${(pageviewsCount / 1000).toFixed(1)}k` : '12.4k'}
             </span>
-            <span className="w-2.5 h-2.5 rounded-full bg-[var(--success)]" />
+            <span className="w-2 h-2 rounded-full bg-[var(--success)]" />
           </div>
         </div>
       </div>
