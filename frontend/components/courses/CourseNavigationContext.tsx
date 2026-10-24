@@ -7,14 +7,17 @@ import { PhaseItem } from './CourseSidebar';
 interface CourseNavigationContextType {
   activePhaseSlug: string;
   activeTopicSlug: string;
+  activeSubtopicSlug: string;
   expandedPhases: Record<string, boolean>;
   expandedTopics: Record<string, boolean>;
   selectPhase: (phaseSlug: string, defaultTopicSlug?: string) => void;
   selectTopic: (phaseSlug: string, topicSlug: string) => void;
+  selectSubtopic: (phaseSlug: string, topicSlug: string, subtopicSlug: string) => void;
   togglePhaseExpand: (phaseSlug: string) => void;
   toggleTopicExpand: (topicSlug: string) => void;
   isPhaseActive: (phaseSlug: string) => boolean;
   isTopicActive: (topicSlug: string, phaseSlug?: string) => boolean;
+  isSubtopicActive: (subtopicSlug: string, topicSlug?: string, phaseSlug?: string) => boolean;
 }
 
 const CourseNavigationContext = createContext<CourseNavigationContextType | null>(null);
@@ -25,6 +28,7 @@ export interface CourseNavigationProviderProps {
   phases: PhaseItem[];
   initialPhaseSlug?: string;
   initialTopicSlug?: string;
+  initialSubtopicSlug?: string;
 }
 
 export function CourseNavigationProvider({
@@ -33,21 +37,25 @@ export function CourseNavigationProvider({
   phases = [],
   initialPhaseSlug = '',
   initialTopicSlug = '',
+  initialSubtopicSlug = '',
 }: CourseNavigationProviderProps) {
   const pathname = usePathname() || '';
   const coursePrefix = `/courses/${courseSlug}`;
   const isOverview = pathname === coursePrefix || pathname === `${coursePrefix}/`;
   const isCertificate = pathname === `${coursePrefix}/certificate`;
+  const isFinalAssessment = pathname === `${coursePrefix}/final-assessment`;
 
-  // 1. Derive route-based phase and topic from URL if on an inner page
+  // 1. Derive route-based phase, topic, and subtopic from URL if on an inner page
   let routePhase = initialPhaseSlug;
   let routeTopic = initialTopicSlug;
+  let routeSubtopic = initialSubtopicSlug;
 
-  if (!routePhase && pathname.startsWith(coursePrefix) && !isOverview && !isCertificate) {
+  if (pathname.startsWith(coursePrefix) && !isOverview && !isCertificate && !isFinalAssessment) {
     const remainder = pathname.slice(coursePrefix.length).replace(/^\//, '');
     const segments = remainder.split('/').filter(Boolean);
-    if (segments[0]) routePhase = segments[0];
-    if (segments[1]) routeTopic = segments[1];
+    if (!routePhase && segments[0]) routePhase = segments[0];
+    if (!routeTopic && segments[1]) routeTopic = segments[1];
+    if (!routeSubtopic && segments[2]) routeSubtopic = segments[2];
   }
 
   // 2. Active selection states
@@ -55,6 +63,7 @@ export function CourseNavigationProvider({
   const firstPhaseSlug = phases[0]?.slug || '';
   const [activePhaseSlug, setActivePhaseSlug] = useState<string>(() => routePhase || firstPhaseSlug);
   const [activeTopicSlug, setActiveTopicSlug] = useState<string>(() => routeTopic || '');
+  const [activeSubtopicSlug, setActiveSubtopicSlug] = useState<string>(() => routeSubtopic || '');
 
   // 3. Expanded states for sidebar accordions
   const [expandedPhases, setExpandedPhases] = useState<Record<string, boolean>>(() => {
@@ -76,15 +85,20 @@ export function CourseNavigationProvider({
 
   // Keep state in sync with route navigation
   useEffect(() => {
-    if (routePhase) {
-      setActivePhaseSlug(routePhase);
-      setExpandedPhases((prev) => ({ ...prev, [routePhase]: true }));
+    if (!isOverview && !isCertificate && !isFinalAssessment) {
+      if (routePhase) {
+        setActivePhaseSlug(routePhase);
+        setExpandedPhases((prev) => ({ ...prev, [routePhase]: true }));
+      }
+      if (routeTopic) {
+        setActiveTopicSlug(routeTopic);
+        setExpandedTopics((prev) => ({ ...prev, [routeTopic]: true }));
+      }
+      if (routeSubtopic) {
+        setActiveSubtopicSlug(routeSubtopic);
+      }
     }
-    if (routeTopic) {
-      setActiveTopicSlug(routeTopic);
-      setExpandedTopics((prev) => ({ ...prev, [routeTopic]: true }));
-    }
-  }, [routePhase, routeTopic]);
+  }, [routePhase, routeTopic, routeSubtopic, isOverview, isCertificate, isFinalAssessment]);
 
   // Read URL query params on client mount if on overview page
   useEffect(() => {
@@ -112,6 +126,7 @@ export function CourseNavigationProvider({
   const selectPhase = useCallback(
     (phaseSlug: string, defaultTopicSlug?: string) => {
       setActivePhaseSlug(phaseSlug);
+      setActiveSubtopicSlug('');
 
       // Expand clicked phase
       setExpandedPhases((prev) => ({
@@ -154,6 +169,7 @@ export function CourseNavigationProvider({
     (phaseSlug: string, topicSlug: string) => {
       setActivePhaseSlug(phaseSlug);
       setActiveTopicSlug(topicSlug);
+      setActiveSubtopicSlug('');
 
       setExpandedPhases((prev) => ({ ...prev, [phaseSlug]: true }));
       setExpandedTopics((prev) => ({ ...prev, [topicSlug]: true }));
@@ -167,6 +183,19 @@ export function CourseNavigationProvider({
       }
     },
     [isOverview]
+  );
+
+  // Select Subtopic handler: sets active subtopic and ensures parent topic and phase are active
+  const selectSubtopic = useCallback(
+    (phaseSlug: string, topicSlug: string, subtopicSlug: string) => {
+      setActivePhaseSlug(phaseSlug);
+      setActiveTopicSlug(topicSlug);
+      setActiveSubtopicSlug(subtopicSlug);
+
+      setExpandedPhases((prev) => ({ ...prev, [phaseSlug]: true }));
+      setExpandedTopics((prev) => ({ ...prev, [topicSlug]: true }));
+    },
+    []
   );
 
   const togglePhaseExpand = useCallback((phaseSlug: string) => {
@@ -184,44 +213,71 @@ export function CourseNavigationProvider({
   }, []);
 
   const isPhaseActive = useCallback(
-    (phaseSlug: string) => activePhaseSlug === phaseSlug,
-    [activePhaseSlug]
+    (phaseSlug: string) => {
+      if (routePhase) return routePhase === phaseSlug;
+      return activePhaseSlug === phaseSlug;
+    },
+    [routePhase, activePhaseSlug]
   );
 
   const isTopicActive = useCallback(
     (topicSlug: string, phaseSlug?: string) => {
+      if (routeTopic) {
+        if (routePhase && phaseSlug && routePhase !== phaseSlug) return false;
+        return routeTopic === topicSlug;
+      }
       if (phaseSlug && activePhaseSlug !== phaseSlug) {
         return false;
       }
       return activeTopicSlug === topicSlug;
     },
-    [activePhaseSlug, activeTopicSlug]
+    [routePhase, routeTopic, activePhaseSlug, activeTopicSlug]
+  );
+
+  const isSubtopicActive = useCallback(
+    (subtopicSlug: string, topicSlug?: string, phaseSlug?: string) => {
+      if (routeSubtopic) {
+        if (routeTopic && topicSlug && routeTopic !== topicSlug) return false;
+        if (routePhase && phaseSlug && routePhase !== phaseSlug) return false;
+        return routeSubtopic === subtopicSlug;
+      }
+      if (topicSlug && activeTopicSlug !== topicSlug) return false;
+      if (phaseSlug && activePhaseSlug !== phaseSlug) return false;
+      return activeSubtopicSlug === subtopicSlug;
+    },
+    [routePhase, routeTopic, routeSubtopic, activePhaseSlug, activeTopicSlug, activeSubtopicSlug]
   );
 
   const value = useMemo(
     () => ({
       activePhaseSlug,
       activeTopicSlug,
+      activeSubtopicSlug,
       expandedPhases,
       expandedTopics,
       selectPhase,
       selectTopic,
+      selectSubtopic,
       togglePhaseExpand,
       toggleTopicExpand,
       isPhaseActive,
       isTopicActive,
+      isSubtopicActive,
     }),
     [
       activePhaseSlug,
       activeTopicSlug,
+      activeSubtopicSlug,
       expandedPhases,
       expandedTopics,
       selectPhase,
       selectTopic,
+      selectSubtopic,
       togglePhaseExpand,
       toggleTopicExpand,
       isPhaseActive,
       isTopicActive,
+      isSubtopicActive,
     ]
   );
 
@@ -239,14 +295,17 @@ export function useCourseNavigation() {
     return {
       activePhaseSlug: '',
       activeTopicSlug: '',
+      activeSubtopicSlug: '',
       expandedPhases: {} as Record<string, boolean>,
       expandedTopics: {} as Record<string, boolean>,
       selectPhase: () => {},
       selectTopic: () => {},
+      selectSubtopic: () => {},
       togglePhaseExpand: () => {},
       toggleTopicExpand: () => {},
       isPhaseActive: () => false,
       isTopicActive: () => false,
+      isSubtopicActive: () => false,
     };
   }
   return context;

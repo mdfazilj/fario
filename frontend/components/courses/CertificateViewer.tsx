@@ -36,6 +36,27 @@ export interface CertificateConfig {
   codeFontColor: string;
 }
 
+export const DEFAULT_CERTIFICATE_CONFIG: CertificateConfig = {
+  nameX: 36,
+  nameY: 46,
+  nameFontSize: 30,
+  nameFontColor: '#133E2F',
+  nameFontFamily: 'serif',
+  nameAlign: 'center',
+  titleX: 36,
+  titleY: 56.6,
+  titleFontSize: 18,
+  titleFontColor: '#163A2B',
+  dateX: 19.7,
+  dateY: 76.5,
+  dateFontSize: 13,
+  dateFontColor: '#1E3A2F',
+  codeX: 49.1,
+  codeY: 76.5,
+  codeFontSize: 12,
+  codeFontColor: '#1E3A2F',
+};
+
 interface CertificateViewerProps {
   certificateCode: string;
   studentName: string;
@@ -44,6 +65,7 @@ interface CertificateViewerProps {
   completionDate: string; // ISO string or formatted date
   templateUrl: string;
   config: CertificateConfig;
+  showBackLink?: boolean;
 }
 
 export default function CertificateViewer({
@@ -54,25 +76,47 @@ export default function CertificateViewer({
   completionDate,
   templateUrl,
   config,
+  showBackLink = true,
 }: CertificateViewerProps) {
   const certRef = useRef<HTMLDivElement>(null);
   const [downloading, setDownloading] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  // Format date readable: e.g. "24 October 2026"
+  // Fallback safe name if empty
+  const displayName = (studentName && studentName.trim().length > 0)
+    ? studentName.trim()
+    : 'FAIRO Scholar';
+
+  // Format date readable: e.g. "October 24, 2026"
   const formattedDate = (() => {
     try {
       const d = new Date(completionDate);
       if (isNaN(d.getTime())) return completionDate;
-      return d.toLocaleDateString('en-GB', {
-        day: 'numeric',
+      return d.toLocaleDateString('en-US', {
         month: 'long',
+        day: 'numeric',
         year: 'numeric',
       });
     } catch {
       return completionDate;
     }
   })();
+
+  // Calibrate coordinates: if legacy defaults (50, 50) were stored, map to approved master template coordinates
+  const effectiveConfig: CertificateConfig = {
+    ...DEFAULT_CERTIFICATE_CONFIG,
+    ...config,
+  };
+  if (effectiveConfig.nameX === 50 && effectiveConfig.titleX === 50) {
+    effectiveConfig.nameX = DEFAULT_CERTIFICATE_CONFIG.nameX;
+    effectiveConfig.nameY = DEFAULT_CERTIFICATE_CONFIG.nameY;
+    effectiveConfig.titleX = DEFAULT_CERTIFICATE_CONFIG.titleX;
+    effectiveConfig.titleY = DEFAULT_CERTIFICATE_CONFIG.titleY;
+    effectiveConfig.dateX = DEFAULT_CERTIFICATE_CONFIG.dateX;
+    effectiveConfig.dateY = DEFAULT_CERTIFICATE_CONFIG.dateY;
+    effectiveConfig.codeX = DEFAULT_CERTIFICATE_CONFIG.codeX;
+    effectiveConfig.codeY = DEFAULT_CERTIFICATE_CONFIG.codeY;
+  }
 
   const verifyUrl = typeof window !== 'undefined'
     ? `${window.location.origin}/verify/${certificateCode}`
@@ -93,7 +137,6 @@ export default function CertificateViewer({
     setDownloading(true);
 
     try {
-      // Dynamic imports for html2canvas and jspdf to avoid SSR issues
       const html2canvas = (await import('html2canvas')).default;
       const { jsPDF } = await import('jspdf');
 
@@ -105,7 +148,7 @@ export default function CertificateViewer({
         logging: false,
       });
 
-      const imgData = canvas.toDataURL('image/jpeg', 0.98);
+      const imgData = canvas.toDataURL('image/png');
 
       // A4 landscape dimensions in mm: 297 x 210
       const pdf = new jsPDF({
@@ -117,11 +160,21 @@ export default function CertificateViewer({
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = pdf.internal.pageSize.getHeight();
 
-      pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight);
+      const imgRatio = canvas.width / canvas.height;
+      let printW = pdfWidth;
+      let printH = pdfWidth / imgRatio;
+      if (printH > pdfHeight) {
+        printH = pdfHeight;
+        printW = pdfHeight * imgRatio;
+      }
+      const posX = (pdfWidth - printW) / 2;
+      const posY = (pdfHeight - printH) / 2;
+
+      pdf.addImage(imgData, 'PNG', posX, posY, printW, printH);
       pdf.save(`FAIRO_Certificate_${certificateCode}.pdf`);
     } catch (err) {
       console.error('Error generating PDF:', err);
-      alert('Unable to generate PDF directly. Please use the Print option or download as image.');
+      alert('Unable to generate PDF directly. Please use the Print option or download as PNG.');
     } finally {
       setDownloading(false);
     }
@@ -160,13 +213,15 @@ export default function CertificateViewer({
       {/* Header and Controls */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--hairline)] pb-5">
         <div className="space-y-1">
-          <Link
-            href={`/courses/${courseSlug}`}
-            className="text-xs font-mono font-bold text-[var(--evergreen)] inline-flex items-center gap-1.5 hover:underline mb-1"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to Course Overview</span>
-          </Link>
+          {showBackLink && courseSlug && (
+            <Link
+              href={`/courses/${courseSlug}`}
+              className="text-xs font-mono font-bold text-[var(--evergreen)] inline-flex items-center gap-1.5 hover:underline mb-1"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Back to Course Overview</span>
+            </Link>
+          )}
           <div className="flex items-center gap-2">
             <span className="p-1 rounded bg-[var(--mint)] text-[var(--evergreen)]">
               <Award className="w-5 h-5" />
@@ -176,7 +231,7 @@ export default function CertificateViewer({
             </h1>
           </div>
           <p className="text-xs text-[var(--slate)] font-mono">
-            Issued to <strong className="text-[var(--ink)]">{studentName}</strong> • Identifier:{' '}
+            Issued to <strong className="text-[var(--ink)]">{displayName}</strong> • Identifier:{' '}
             <span className="text-[var(--evergreen)] font-bold">{certificateCode}</span>
           </p>
         </div>
@@ -241,91 +296,152 @@ export default function CertificateViewer({
         </Link>
       </div>
 
-      {/* Certificate Canvas Container (Preserves Aspect Ratio ~ 1.414 : 1 A4 Landscape) */}
-      <div className="w-full overflow-x-auto pb-4">
-        <div className="min-w-[720px] max-w-4xl mx-auto p-2 bg-neutral-800/10 rounded-2xl shadow-2xl border border-[var(--hairline)]">
+      {/* Certificate Canvas Container (Preserves Aspect Ratio ~ 1024 : 703) */}
+      <div className="w-full overflow-x-auto pb-4 cert-print-wrapper">
+        <div className="min-w-[720px] max-w-4xl mx-auto p-2 bg-neutral-800/10 rounded-2xl shadow-2xl border border-[var(--hairline)] cert-print-container">
           <div
             ref={certRef}
-            className="relative w-full aspect-[1.414/1] bg-[#FCFCF9] rounded-xl overflow-hidden shadow-inner select-none font-sans"
-            style={{
-              backgroundImage: `url(${templateUrl || '/uploads/certificate-template.jpg'})`,
-              backgroundSize: '100% 100%',
-              backgroundPosition: 'center',
-              backgroundRepeat: 'no-repeat',
-            }}
+            className="relative w-full aspect-[1024/703] bg-[#FCFCF9] rounded-xl overflow-hidden shadow-inner select-none font-sans cert-canvas"
           >
-            {/* Student Name */}
+            {/* Master Template Background Image */}
+            <img
+              src={templateUrl || '/uploads/certificate-template.png'}
+              alt="FAIRO Certificate Template"
+              className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none"
+              crossOrigin="anonymous"
+            />
+
+            {/* Dynamic Field 1: Recipient Student Name (Directly above line 1) */}
             <div
-              className="absolute pointer-events-none transform -translate-x-1/2 -translate-y-1/2 px-4 max-w-[85%] text-center"
+              className="absolute pointer-events-none transform -translate-x-1/2 -translate-y-1/2 px-2 text-center z-10"
               style={{
-                left: `${config.nameX}%`,
-                top: `${config.nameY}%`,
+                left: `${effectiveConfig.nameX}%`,
+                top: `${effectiveConfig.nameY}%`,
+                maxWidth: '58%',
+                width: '58%',
                 fontFamily:
-                  config.nameFontFamily === 'serif'
+                  effectiveConfig.nameFontFamily === 'serif'
                     ? 'Georgia, Cambria, "Times New Roman", serif'
-                    : config.nameFontFamily === 'mono'
+                    : effectiveConfig.nameFontFamily === 'mono'
                     ? 'monospace'
                     : 'var(--font-sans, system-ui, sans-serif)',
-                fontSize: `clamp(18px, 3.2vw, ${config.nameFontSize * 1.1}px)`,
+                fontSize: `clamp(14px, 2.7vw, ${effectiveConfig.nameFontSize}px)`,
                 fontWeight: 700,
-                color: config.nameFontColor,
-                textAlign: (config.nameAlign as any) || 'center',
+                color: effectiveConfig.nameFontColor || '#133E2F',
+                textAlign: (effectiveConfig.nameAlign as any) || 'center',
                 lineHeight: 1.2,
-                textShadow: '0 1px 2px rgba(255,255,255,0.8)',
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
               }}
             >
-              {studentName}
+              {displayName}
             </div>
 
-            {/* Course Title */}
+            {/* Dynamic Field 2: Course Title (Directly above line 2) */}
             <div
-              className="absolute pointer-events-none transform -translate-x-1/2 -translate-y-1/2 px-4 max-w-[80%] text-center"
+              className="absolute pointer-events-none transform -translate-x-1/2 -translate-y-1/2 px-2 text-center z-10"
               style={{
-                left: `${config.titleX}%`,
-                top: `${config.titleY}%`,
-                fontSize: `clamp(11px, 1.6vw, ${config.titleFontSize}px)`,
-                fontWeight: 600,
-                color: config.titleFontColor,
-                lineHeight: 1.3,
-                textShadow: '0 1px 2px rgba(255,255,255,0.8)',
+                left: `${effectiveConfig.titleX}%`,
+                top: `${effectiveConfig.titleY}%`,
+                maxWidth: '58%',
+                width: '58%',
+                fontSize: `clamp(11px, 1.8vw, ${effectiveConfig.titleFontSize}px)`,
+                fontWeight: 700,
+                color: effectiveConfig.titleFontColor || '#163A2B',
+                lineHeight: 1.25,
+                fontFamily: 'var(--font-sans, system-ui, sans-serif)',
               }}
             >
               {courseTitle}
             </div>
 
-            {/* Completion Date */}
+            {/* Dynamic Field 3: Date of Completion (Directly above DATE OF COMPLETION line) */}
             <div
-              className="absolute pointer-events-none transform -translate-x-1/2 -translate-y-1/2 text-center"
+              className="absolute pointer-events-none transform -translate-x-1/2 -translate-y-1/2 text-center z-10"
               style={{
-                left: `${config.dateX}%`,
-                top: `${config.dateY}%`,
-                fontSize: `clamp(9px, 1.3vw, ${config.dateFontSize}px)`,
+                left: `${effectiveConfig.dateX}%`,
+                top: `${effectiveConfig.dateY}%`,
+                maxWidth: '24%',
+                width: '24%',
+                fontSize: `clamp(8.5px, 1.25vw, ${effectiveConfig.dateFontSize}px)`,
                 fontWeight: 600,
-                color: config.dateFontColor,
-                textShadow: '0 1px 2px rgba(255,255,255,0.8)',
+                color: effectiveConfig.dateFontColor || '#1E3A2F',
+                fontFamily: 'var(--font-sans, system-ui, sans-serif)',
+                whiteSpace: 'nowrap',
               }}
             >
               {formattedDate}
             </div>
 
-            {/* Unique Verification Certificate ID */}
+            {/* Dynamic Field 4: Unique Certificate ID (Directly above CERTIFICATE ID line) */}
             <div
-              className="absolute pointer-events-none transform -translate-x-1/2 -translate-y-1/2 text-center font-mono"
+              className="absolute pointer-events-none transform -translate-x-1/2 -translate-y-1/2 text-center font-mono z-10"
               style={{
-                left: `${config.codeX}%`,
-                top: `${config.codeY}%`,
-                fontSize: `clamp(8px, 1.1vw, ${config.codeFontSize}px)`,
+                left: `${effectiveConfig.codeX}%`,
+                top: `${effectiveConfig.codeY}%`,
+                maxWidth: '24%',
+                width: '24%',
+                fontSize: `clamp(8px, 1.15vw, ${effectiveConfig.codeFontSize}px)`,
                 fontWeight: 700,
-                color: config.codeFontColor,
-                letterSpacing: '0.08em',
-                textShadow: '0 1px 2px rgba(255,255,255,0.8)',
+                color: effectiveConfig.codeFontColor || '#1E3A2F',
+                letterSpacing: '0.06em',
+                whiteSpace: 'nowrap',
               }}
             >
-              ID: {certificateCode}
+              {certificateCode}
             </div>
           </div>
         </div>
       </div>
+
+      {/* Landscape A4 Print Stylesheet */}
+      <style jsx global>{`
+        @media print {
+          @page {
+            size: A4 landscape;
+            margin: 0;
+          }
+          html, body {
+            margin: 0 !important;
+            padding: 0 !important;
+            background: #ffffff !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+          header, footer, nav, button, [role="navigation"], .no-print {
+            display: none !important;
+          }
+          .cert-print-wrapper {
+            padding: 0 !important;
+            margin: 0 !important;
+            overflow: visible !important;
+          }
+          .cert-print-container {
+            border: none !important;
+            box-shadow: none !important;
+            background: transparent !important;
+            padding: 0 !important;
+            margin: 0 auto !important;
+            max-width: 100vw !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+          }
+          .cert-canvas {
+            width: 100vw !important;
+            max-width: 297mm !important;
+            height: 68.65vw !important;
+            max-height: 204mm !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            page-break-inside: avoid !important;
+          }
+        }
+      `}</style>
     </div>
   );
 }
+

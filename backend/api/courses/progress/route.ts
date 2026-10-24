@@ -153,7 +153,7 @@ export async function POST(req: Request) {
           try {
             const user = await prisma.user.findUnique({
               where: { id: session.userId },
-              select: { id: true, name: true },
+              select: { id: true, name: true, email: true },
             });
 
             if (user) {
@@ -169,18 +169,38 @@ export async function POST(req: Request) {
               let certCode = existingCert?.certificateCode;
               if (!existingCert) {
                 certCode = generateCertificateCode();
-                await prisma.issuedCertificate.create({
-                  data: {
-                    certificateCode: certCode,
-                    userId: user.id,
-                    courseId: course.id,
-                    studentName: user.name, // Immutable snapshot from profile
-                    courseTitle: course.title,
-                    completionDate: completionTimestamp, // Authoritative completion timestamp
-                    templateUrl: course.certificateTemplateUrl || '/uploads/certificate-template.jpg',
-                    configSnapshot: course.certificateConfig || '{}',
-                  },
-                });
+                const configSnapshot = typeof course.certificateConfig === 'string'
+                  ? (course.certificateConfig || '{}')
+                  : JSON.stringify(course.certificateConfig || {});
+                try {
+                  const resolvedStudentName = (user.name && user.name.trim().length > 0)
+                    ? user.name.trim()
+                    : (session.name && session.name.trim().length > 0)
+                    ? session.name.trim()
+                    : (user.email ? user.email.split('@')[0] : 'FAIRO Scholar');
+
+                  await prisma.issuedCertificate.create({
+                    data: {
+                      certificateCode: certCode,
+                      userId: user.id,
+                      courseId: course.id,
+                      studentName: resolvedStudentName, // Immutable snapshot from profile
+                      courseTitle: course.title,
+                      completionDate: completionTimestamp, // Authoritative completion timestamp
+                      templateUrl: course.certificateTemplateUrl || '/uploads/certificate-template.png',
+                      configSnapshot,
+                    },
+                  });
+                } catch (cErr: any) {
+                  if (cErr.code === 'P2002') {
+                    const raceCert = await prisma.issuedCertificate.findUnique({
+                      where: { userId_courseId: { userId: user.id, courseId: course.id } },
+                    });
+                    if (raceCert) certCode = raceCert.certificateCode;
+                  } else {
+                    throw cErr;
+                  }
+                }
               }
               issuedCertCode = certCode;
             }
@@ -194,8 +214,8 @@ export async function POST(req: Request) {
       }
     }
 
-    // Direct unlock for testing / admin bypass
-    if (action === 'unlock_phase_direct' && phaseSlug) {
+    // Direct unlock for testing (Strictly restricted to development environment per security rule)
+    if (process.env.NODE_ENV !== 'production' && action === 'unlock_phase_direct' && phaseSlug) {
       if (!updated.completedPhases.includes(phaseSlug)) {
         updated.completedPhases.push(phaseSlug);
       }

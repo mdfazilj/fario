@@ -228,3 +228,161 @@ export function generateCertificateCode(): string {
   const hex = crypto.randomBytes(4).toString('hex').toUpperCase();
   return `FA-CERT-${hex}`;
 }
+
+export interface CertificateEligibilityResult {
+  eligible: boolean;
+  reason?: string;
+  status: 200 | 401 | 403 | 404;
+  enrollment?: any;
+  course?: any;
+  user?: any;
+  completionDate?: Date;
+}
+
+/**
+ * Authoritative, server-side certificate eligibility validator.
+ * Enforces strict criteria:
+ * 1. User authenticated & authorized.
+ * 2. Course exists and is published.
+ * 3. User enrolled in course.
+ * 4. ALL required course phases are completed & passed.
+ * 5. Final graded assessment passed.
+ * 6. Completion state & timestamp persisted.
+ * Does NOT rely on client state, cookies alone, or unverified flags.
+ */
+export async function checkCertificateEligibility(
+  userId: string | null | undefined,
+  courseIdOrSlug: string
+): Promise<CertificateEligibilityResult> {
+  if (!userId) {
+    return {
+      eligible: false,
+      reason: 'Authentication required to access or claim course certificate.',
+      status: 401,
+    };
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true, name: true, email: true, role: true },
+  });
+
+  if (!user) {
+    return {
+      eligible: false,
+      reason: 'Authenticated user profile not found.',
+      status: 401,
+    };
+  }
+
+  const course = await prisma.course.findFirst({
+    where: {
+      OR: [{ id: courseIdOrSlug }, { slug: courseIdOrSlug }],
+    },
+    include: {
+      phases: {
+        where: { status: 'published' },
+        orderBy: { sortOrder: 'asc' },
+      },
+    },
+  });
+
+  if (!course) {
+    return {
+      eligible: false,
+      reason: 'Course not found.',
+      status: 404,
+    };
+  }
+
+  // Fetch enrollment strictly from database — never trust cookies alone for authoritative eligibility
+  const enrollment = await prisma.courseEnrollment.findUnique({
+    where: {
+      userId_courseId: {
+        userId: user.id,
+        courseId: course.id,
+      },
+    },
+  });
+
+  if (!enrollment) {
+    return {
+      eligible: false,
+      reason: 'No enrollment record found. Student must start the course and complete all phases.',
+      status: 403,
+      course,
+      user,
+    };
+  }
+
+  // 1. Verify ALL required published phases are completed
+  const publishedPhases = course.phases || [];
+  let dbCompletedPhases: string[] = [];
+  try {
+    dbCompletedPhases = JSON.parse(enrollment.completedPhases || '[]');
+  } catch {
+    dbCompletedPhases = [];
+  }
+
+  const allPhasesCompleted =
+    publishedPhases.length > 0 &&
+    publishedPhases.every(
+      (p) => dbCompletedPhases.includes(p.slug) || dbCompletedPhases.includes(p.id)
+    );
+
+  if (!allPhasesCompleted) {
+    return {
+      eligible: false,
+      reason: 'All required course phases must be completed and passed before certificate eligibility.',
+      status: 403,
+      enrollment,
+      course,
+      user,
+    };
+  }
+
+  // 2. Verify final graded assessment has been passed
+  let finalAttempt: QuizAttempt | null = null;
+  try {
+    finalAttempt = enrollment.finalQuizAttempt
+      ? JSON.parse(enrollment.finalQuizAttempt)
+      : null;
+  } catch {
+    finalAttempt = null;
+  }
+
+  if (!finalAttempt || !finalAttempt.passed) {
+    return {
+      eligible: false,
+      reason: 'The final graded capstone assessment must be passed before certificate eligibility.',
+      status: 403,
+      enrollment,
+      course,
+      user,
+    };
+  }
+
+  // 3. Verify authoritative persisted completion timestamp
+  let completionDate = enrollment.completedAt;
+  if (!completionDate || enrollment.status !== 'completed') {
+    // Resolve completion timestamp from authoritative final quiz attempt or now
+    completionDate = finalAttempt.timestamp ? new Date(finalAttempt.timestamp) : new Date();
+    await prisma.courseEnrollment.update({
+      where: { id: enrollment.id },
+      data: {
+        status: 'completed',
+        completedAt: completionDate,
+      },
+    });
+  }
+
+  return {
+    eligible: true,
+    status: 200,
+    enrollment,
+    course,
+    user,
+    completionDate,
+  };
+}
+

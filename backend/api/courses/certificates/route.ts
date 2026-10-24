@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { getSessionFromCookies } from '@/lib/auth';
-import { generateCertificateCode } from '@/lib/courseProgress';
+import { generateCertificateCode, checkCertificateEligibility } from '@/lib/courseProgress';
 
 export async function GET(req: Request) {
   const session = getSessionFromCookies();
@@ -40,8 +40,8 @@ export async function GET(req: Request) {
 
   return NextResponse.json({
     certificate,
-    templateUrl: course.certificateTemplateUrl || '/uploads/certificate-template.jpg',
-    config: course.certificateConfig ? JSON.parse(course.certificateConfig) : null,
+    templateUrl: course.certificateTemplateUrl || '/uploads/certificate-template.png',
+    config: course.certificateConfig ? (typeof course.certificateConfig === 'string' ? JSON.parse(course.certificateConfig) : course.certificateConfig) : null,
   });
 }
 
@@ -54,41 +54,22 @@ export async function POST(req: Request) {
   const body = await req.json();
   const { courseSlug } = body;
 
-  const course = await prisma.course.findUnique({
-    where: { slug: courseSlug },
-    include: {
-      phases: {
-        where: { status: 'published' },
-        orderBy: { sortOrder: 'asc' },
-      },
-    },
-  });
-
-  if (!course) {
-    return NextResponse.json({ message: 'Course not found' }, { status: 404 });
+  if (!courseSlug) {
+    return NextResponse.json({ message: 'Course slug is required' }, { status: 400 });
   }
 
-  // Check enrollment to verify course completion
-  const enrollment = await prisma.courseEnrollment.findUnique({
-    where: {
-      userId_courseId: {
-        userId: session.userId,
-        courseId: course.id,
-      },
-    },
-  });
-
-  const finalAttempt = enrollment?.finalQuizAttempt ? JSON.parse(enrollment.finalQuizAttempt) : null;
-  const isEligible = enrollment?.status === 'completed' || (finalAttempt && finalAttempt.passed);
-
-  if (!isEligible) {
+  // 1. Authoritative Server-Side Eligibility Validation
+  const eligibility = await checkCertificateEligibility(session.userId, courseSlug);
+  if (!eligibility.eligible) {
     return NextResponse.json(
-      { message: 'Forbidden: You must complete all phases and pass the final assessment before certificate issuance.' },
-      { status: 403 }
+      { message: eligibility.reason || 'Forbidden: You are not eligible for this certificate.' },
+      { status: eligibility.status || 403 }
     );
   }
 
-  // Check if certificate already issued (prevent duplicates)
+  const { course, user, enrollment, completionDate } = eligibility;
+
+  // 2. Check if certificate already issued (idempotent, return existing)
   const existingCert = await prisma.issuedCertificate.findUnique({
     where: {
       userId_courseId: {
@@ -106,29 +87,65 @@ export async function POST(req: Request) {
     });
   }
 
-  const user = await prisma.user.findUnique({
-    where: { id: session.userId },
-    select: { id: true, name: true },
-  });
+  // 3. Concurrency-safe atomic creation
+  const defaultTemplateUrl = course.certificateTemplateUrl || '/uploads/certificate-template.png';
+  const configSnapshot = typeof course.certificateConfig === 'string'
+    ? (course.certificateConfig || '{}')
+    : JSON.stringify(course.certificateConfig || {});
 
-  const completionTimestamp = enrollment?.completedAt || new Date();
-  const certificateCode = generateCertificateCode();
+  const studentName = (user?.name && user.name.trim().length > 0)
+    ? user.name.trim()
+    : (session.name && session.name.trim().length > 0)
+    ? session.name.trim()
+    : (user?.email ? user.email.split('@')[0] : 'FAIRO Scholar');
 
-  const newCertificate = await prisma.issuedCertificate.create({
-    data: {
-      certificateCode,
-      userId: session.userId,
-      courseId: course.id,
-      studentName: user?.name || session.name, // Authoritative snapshot
-      courseTitle: course.title,
-      completionDate: completionTimestamp,
-      templateUrl: course.certificateTemplateUrl || '/uploads/certificate-template.jpg',
-      configSnapshot: course.certificateConfig || '{}',
-    },
-  });
+  let newCertificate;
+  let attempts = 0;
+  while (!newCertificate && attempts < 3) {
+    attempts++;
+    try {
+      const certificateCode = generateCertificateCode();
+      newCertificate = await prisma.issuedCertificate.create({
+        data: {
+          certificateCode,
+          userId: session.userId,
+          courseId: course.id,
+          studentName, // Immutable snapshot from profile
+          courseTitle: course.title, // Immutable snapshot
+          completionDate: completionDate || enrollment?.completedAt || new Date(), // Authoritative timestamp
+          templateUrl: defaultTemplateUrl,
+          configSnapshot,
+        },
+      });
+    } catch (err: any) {
+      // Check for unique constraint violation (P2002)
+      if (err.code === 'P2002') {
+        // If userId_courseId already created by concurrent request, fetch and return it
+        const concurrentCert = await prisma.issuedCertificate.findUnique({
+          where: {
+            userId_courseId: {
+              userId: session.userId,
+              courseId: course.id,
+            },
+          },
+        });
+        if (concurrentCert) {
+          return NextResponse.json({
+            success: true,
+            message: 'Certificate already issued',
+            certificate: concurrentCert,
+          });
+        }
+        // Otherwise collision was on certificateCode (rare), loop to retry with fresh code
+      } else {
+        throw err;
+      }
+    }
+  }
 
   return NextResponse.json({
     success: true,
     certificate: newCertificate,
   });
 }
+

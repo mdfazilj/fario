@@ -298,29 +298,29 @@ export default function CourseForm({ initialData, isEdit = false }: CourseFormPr
 
   // Certificate Designer
   const [certificateTemplateUrl, setCertificateTemplateUrl] = useState<string>(
-    initialData?.certificateTemplateUrl || '/uploads/certificate-template.jpg'
+    initialData?.certificateTemplateUrl || '/uploads/certificate-template.png'
   );
   const [certificateConfig, setCertificateConfig] = useState<any>(() => {
     const raw = initialData?.certificateConfig;
     const defaults = {
-      nameX: 50,
-      nameY: 56,
-      nameFontSize: 34,
-      nameFontColor: '#1E3A2F',
+      nameX: 36,
+      nameY: 46,
+      nameFontSize: 30,
+      nameFontColor: '#133E2F',
       nameFontFamily: 'serif',
       nameAlign: 'center',
-      dateX: 26,
-      dateY: 80,
-      dateFontSize: 14,
-      dateFontColor: '#24332C',
-      titleX: 50,
-      titleY: 66,
-      titleFontSize: 16,
-      titleFontColor: '#52605B',
-      codeX: 50,
-      codeY: 90,
-      codeFontSize: 11,
-      codeFontColor: '#7B8883',
+      dateX: 19.7,
+      dateY: 76.5,
+      dateFontSize: 13,
+      dateFontColor: '#1E3A2F',
+      titleX: 36,
+      titleY: 56.6,
+      titleFontSize: 18,
+      titleFontColor: '#163A2B',
+      codeX: 49.1,
+      codeY: 76.5,
+      codeFontSize: 12,
+      codeFontColor: '#1E3A2F',
     };
     if (!raw) return defaults;
     if (typeof raw === 'object') return { ...defaults, ...raw };
@@ -1794,60 +1794,420 @@ export default function CourseForm({ initialData, isEdit = false }: CourseFormPr
 
               {/* SUBTAB: CERTIFICATE DESIGNER */}
               {courseTab === 'certificate' && (
-                <div className="space-y-4">
-                  <div className="p-3 bg-[var(--mint)] border border-[var(--evergreen)]/20 rounded-control text-[var(--evergreen)] text-xs font-semibold">
-                    Configure visual certificate issuance. Coordinates define student name and completion date placements on the official certificate template.
+                <div className="space-y-6">
+                  <div className="p-4 bg-[var(--mint)] border border-[var(--evergreen)]/20 rounded-control text-[var(--evergreen)] text-xs font-medium space-y-1">
+                    <p className="font-bold font-display text-sm">
+                      Official Course Certificate Designer
+                    </p>
+                    <p>
+                      Configure visual certificate issuance. Coordinates define the positions, sizes, and colors of the 4 dynamic fields on the approved FAIRO certificate template.
+                    </p>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                    <div className="space-y-1">
-                      <label className="font-mono font-bold text-[var(--ink)] block">
-                        Template Image URL
+                  {/* Template Selection Controls */}
+                  <div className="p-4 bg-[var(--paper)] border border-[var(--hairline)] rounded-control space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <label className="text-xs font-mono font-bold text-[var(--ink)] block">
+                        Certificate Template Image
                       </label>
-                      <input
-                        type="text"
-                        value={certificateTemplateUrl}
-                        onChange={(e) => {
+                      <button
+                        type="button"
+                        onClick={() => {
                           markDirty();
-                          setCertificateTemplateUrl(e.target.value);
+                          setCertificateTemplateUrl('/uploads/certificate-template.png');
                         }}
-                        className="w-full p-2 bg-[var(--daylight)] border border-[var(--hairline)] rounded font-mono"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="font-mono font-bold text-[var(--ink)] block">
-                        Student Name Top Position (%)
-                      </label>
-                      <input
-                        type="number"
-                        value={certificateConfig.nameY}
-                        onChange={(e) => {
-                          markDirty();
-                          setCertificateConfig({
-                            ...certificateConfig,
-                            nameY: parseInt(e.target.value) || 56,
-                          });
-                        }}
-                        className="w-full p-2 bg-[var(--daylight)] border border-[var(--hairline)] rounded font-mono"
-                      />
-                    </div>
-                  </div>
-
-                  {certificateTemplateUrl && (
-                    <div className="relative w-full h-56 rounded-control overflow-hidden border border-[var(--hairline)] bg-[var(--daylight)]">
-                      <img
-                        src={certificateTemplateUrl}
-                        alt="Certificate Preview"
-                        className="w-full h-full object-contain"
-                      />
-                      <div
-                        className="absolute text-center w-full font-serif font-bold text-lg text-[#1E3A2F] pointer-events-none"
-                        style={{ top: `${certificateConfig.nameY}%` }}
+                        className="text-xs font-mono font-bold text-[var(--evergreen)] hover:underline inline-flex items-center gap-1 cursor-pointer"
                       >
-                        [Student Full Name]
+                        Reset to Approved FAIRO Template
+                      </button>
+                    </div>
+
+                    <input
+                      type="text"
+                      value={certificateTemplateUrl}
+                      onChange={(e) => {
+                        markDirty();
+                        setCertificateTemplateUrl(e.target.value);
+                      }}
+                      placeholder="/uploads/certificate-template.png"
+                      className="w-full p-2.5 bg-[var(--daylight)] border border-[var(--hairline)] rounded font-mono text-xs"
+                    />
+                  </div>
+
+                  {/* Dynamic Fields Position & Style Controls */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                    {/* 1. Student Name Configuration */}
+                    <div className="p-4 bg-[var(--paper)] border border-[var(--hairline)] rounded-control space-y-3">
+                      <h4 className="font-mono font-bold text-[var(--ink)] uppercase text-[11px] tracking-wider border-b border-[var(--hairline)] pb-1.5 flex items-center justify-between">
+                        <span>1. Student Name Field</span>
+                        <span className="text-[10px] text-[var(--slate)] font-normal">Line 1 (X: 36%)</span>
+                      </h4>
+                      <div className="grid grid-cols-3 gap-2">
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-mono text-[var(--slate)] block">Top Y (%)</label>
+                          <input
+                            type="number"
+                            value={certificateConfig.nameY ?? 46}
+                            onChange={(e) => {
+                              markDirty();
+                              setCertificateConfig({
+                                ...certificateConfig,
+                                nameY: parseFloat(e.target.value) || 46,
+                              });
+                            }}
+                            className="w-full p-1.5 bg-[var(--daylight)] border border-[var(--hairline)] rounded font-mono"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-mono text-[var(--slate)] block">Font Size (px)</label>
+                          <input
+                            type="number"
+                            value={certificateConfig.nameFontSize ?? 30}
+                            onChange={(e) => {
+                              markDirty();
+                              setCertificateConfig({
+                                ...certificateConfig,
+                                nameFontSize: parseInt(e.target.value) || 30,
+                              });
+                            }}
+                            className="w-full p-1.5 bg-[var(--daylight)] border border-[var(--hairline)] rounded font-mono"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-mono text-[var(--slate)] block">Color</label>
+                          <div className="flex items-center gap-1">
+                            <input
+                              type="color"
+                              value={certificateConfig.nameFontColor || '#133E2F'}
+                              onChange={(e) => {
+                                markDirty();
+                                setCertificateConfig({
+                                  ...certificateConfig,
+                                  nameFontColor: e.target.value,
+                                });
+                              }}
+                              className="w-7 h-7 p-0.5 rounded border border-[var(--hairline)] cursor-pointer"
+                            />
+                            <input
+                              type="text"
+                              value={certificateConfig.nameFontColor || '#133E2F'}
+                              onChange={(e) => {
+                                markDirty();
+                                setCertificateConfig({
+                                  ...certificateConfig,
+                                  nameFontColor: e.target.value,
+                                });
+                              }}
+                              className="w-full p-1 bg-[var(--daylight)] border border-[var(--hairline)] rounded font-mono text-[10px]"
+                            />
+                          </div>
+                        </div>
                       </div>
                     </div>
-                  )}
+
+                    {/* 2. Course Title Configuration */}
+                    <div className="p-4 bg-[var(--paper)] border border-[var(--hairline)] rounded-control space-y-3">
+                      <h4 className="font-mono font-bold text-[var(--ink)] uppercase text-[11px] tracking-wider border-b border-[var(--hairline)] pb-1.5 flex items-center justify-between">
+                        <span>2. Course Title Field</span>
+                        <span className="text-[10px] text-[var(--slate)] font-normal">Line 2 (X: 36%)</span>
+                      </h4>
+                      <div className="grid grid-cols-3 gap-2">
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-mono text-[var(--slate)] block">Top Y (%)</label>
+                          <input
+                            type="number"
+                            value={certificateConfig.titleY ?? 56.6}
+                            onChange={(e) => {
+                              markDirty();
+                              setCertificateConfig({
+                                ...certificateConfig,
+                                titleY: parseFloat(e.target.value) || 56.6,
+                              });
+                            }}
+                            className="w-full p-1.5 bg-[var(--daylight)] border border-[var(--hairline)] rounded font-mono"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-mono text-[var(--slate)] block">Font Size (px)</label>
+                          <input
+                            type="number"
+                            value={certificateConfig.titleFontSize ?? 18}
+                            onChange={(e) => {
+                              markDirty();
+                              setCertificateConfig({
+                                ...certificateConfig,
+                                titleFontSize: parseInt(e.target.value) || 18,
+                              });
+                            }}
+                            className="w-full p-1.5 bg-[var(--daylight)] border border-[var(--hairline)] rounded font-mono"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-mono text-[var(--slate)] block">Color</label>
+                          <div className="flex items-center gap-1">
+                            <input
+                              type="color"
+                              value={certificateConfig.titleFontColor || '#163A2B'}
+                              onChange={(e) => {
+                                markDirty();
+                                setCertificateConfig({
+                                  ...certificateConfig,
+                                  titleFontColor: e.target.value,
+                                });
+                              }}
+                              className="w-7 h-7 p-0.5 rounded border border-[var(--hairline)] cursor-pointer"
+                            />
+                            <input
+                              type="text"
+                              value={certificateConfig.titleFontColor || '#163A2B'}
+                              onChange={(e) => {
+                                markDirty();
+                                setCertificateConfig({
+                                  ...certificateConfig,
+                                  titleFontColor: e.target.value,
+                                });
+                              }}
+                              className="w-full p-1 bg-[var(--daylight)] border border-[var(--hairline)] rounded font-mono text-[10px]"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* 3. Completion Date Configuration */}
+                    <div className="p-4 bg-[var(--paper)] border border-[var(--hairline)] rounded-control space-y-3">
+                      <h4 className="font-mono font-bold text-[var(--ink)] uppercase text-[11px] tracking-wider border-b border-[var(--hairline)] pb-1.5 flex items-center justify-between">
+                        <span>3. Completion Date Field</span>
+                        <span className="text-[10px] text-[var(--slate)] font-normal">Line 3 (X: 19.7%)</span>
+                      </h4>
+                      <div className="grid grid-cols-4 gap-2">
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-mono text-[var(--slate)] block">Left X (%)</label>
+                          <input
+                            type="number"
+                            value={certificateConfig.dateX ?? 19.7}
+                            onChange={(e) => {
+                              markDirty();
+                              setCertificateConfig({
+                                ...certificateConfig,
+                                dateX: parseFloat(e.target.value) || 19.7,
+                              });
+                            }}
+                            className="w-full p-1.5 bg-[var(--daylight)] border border-[var(--hairline)] rounded font-mono"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-mono text-[var(--slate)] block">Top Y (%)</label>
+                          <input
+                            type="number"
+                            value={certificateConfig.dateY ?? 76.5}
+                            onChange={(e) => {
+                              markDirty();
+                              setCertificateConfig({
+                                ...certificateConfig,
+                                dateY: parseFloat(e.target.value) || 76.5,
+                              });
+                            }}
+                            className="w-full p-1.5 bg-[var(--daylight)] border border-[var(--hairline)] rounded font-mono"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-mono text-[var(--slate)] block">Font Size</label>
+                          <input
+                            type="number"
+                            value={certificateConfig.dateFontSize ?? 13}
+                            onChange={(e) => {
+                              markDirty();
+                              setCertificateConfig({
+                                ...certificateConfig,
+                                dateFontSize: parseInt(e.target.value) || 13,
+                              });
+                            }}
+                            className="w-full p-1.5 bg-[var(--daylight)] border border-[var(--hairline)] rounded font-mono"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-mono text-[var(--slate)] block">Color</label>
+                          <div className="flex items-center gap-1">
+                            <input
+                              type="color"
+                              value={certificateConfig.dateFontColor || '#1E3A2F'}
+                              onChange={(e) => {
+                                markDirty();
+                                setCertificateConfig({
+                                  ...certificateConfig,
+                                  dateFontColor: e.target.value,
+                                });
+                              }}
+                              className="w-7 h-7 p-0.5 rounded border border-[var(--hairline)] cursor-pointer"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* 4. Certificate ID Configuration */}
+                    <div className="p-4 bg-[var(--paper)] border border-[var(--hairline)] rounded-control space-y-3">
+                      <h4 className="font-mono font-bold text-[var(--ink)] uppercase text-[11px] tracking-wider border-b border-[var(--hairline)] pb-1.5 flex items-center justify-between">
+                        <span>4. Certificate ID Field</span>
+                        <span className="text-[10px] text-[var(--slate)] font-normal">Line 4 (X: 49.1%)</span>
+                      </h4>
+                      <div className="grid grid-cols-4 gap-2">
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-mono text-[var(--slate)] block">Left X (%)</label>
+                          <input
+                            type="number"
+                            value={certificateConfig.codeX ?? 49.1}
+                            onChange={(e) => {
+                              markDirty();
+                              setCertificateConfig({
+                                ...certificateConfig,
+                                codeX: parseFloat(e.target.value) || 49.1,
+                              });
+                            }}
+                            className="w-full p-1.5 bg-[var(--daylight)] border border-[var(--hairline)] rounded font-mono"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-mono text-[var(--slate)] block">Top Y (%)</label>
+                          <input
+                            type="number"
+                            value={certificateConfig.codeY ?? 76.5}
+                            onChange={(e) => {
+                              markDirty();
+                              setCertificateConfig({
+                                ...certificateConfig,
+                                codeY: parseFloat(e.target.value) || 76.5,
+                              });
+                            }}
+                            className="w-full p-1.5 bg-[var(--daylight)] border border-[var(--hairline)] rounded font-mono"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-mono text-[var(--slate)] block">Font Size</label>
+                          <input
+                            type="number"
+                            value={certificateConfig.codeFontSize ?? 12}
+                            onChange={(e) => {
+                              markDirty();
+                              setCertificateConfig({
+                                ...certificateConfig,
+                                codeFontSize: parseInt(e.target.value) || 12,
+                              });
+                            }}
+                            className="w-full p-1.5 bg-[var(--daylight)] border border-[var(--hairline)] rounded font-mono"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-mono text-[var(--slate)] block">Color</label>
+                          <div className="flex items-center gap-1">
+                            <input
+                              type="color"
+                              value={certificateConfig.codeFontColor || '#1E3A2F'}
+                              onChange={(e) => {
+                                markDirty();
+                                setCertificateConfig({
+                                  ...certificateConfig,
+                                  codeFontColor: e.target.value,
+                                });
+                              }}
+                              className="w-7 h-7 p-0.5 rounded border border-[var(--hairline)] cursor-pointer"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Real-time Interactive Certificate Preview */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-mono font-bold text-[var(--ink)] uppercase">
+                        Live Template Preview with Representative Values
+                      </span>
+                      <span className="text-[10px] font-mono text-[var(--slate)]">
+                        Approved FAIRO Master Template (1024 : 703)
+                      </span>
+                    </div>
+
+                    <div className="w-full overflow-x-auto p-2 bg-neutral-900/10 rounded-panel border border-[var(--hairline)] shadow-inner">
+                      <div
+                        className="relative w-full aspect-[1024/703] bg-[#FCFCF9] rounded-lg overflow-hidden shadow-md select-none font-sans min-w-[640px]"
+                      >
+                        {/* Master Template Background Image */}
+                        <img
+                          src={certificateTemplateUrl || '/uploads/certificate-template.png'}
+                          alt="Certificate Template"
+                          className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none"
+                        />
+
+                        {/* Student Name Placeholder (Centered above line 1) */}
+                        <div
+                          className="absolute pointer-events-none transform -translate-x-1/2 -translate-y-1/2 px-2 max-w-[58%] w-[58%] text-center z-10"
+                          style={{
+                            left: `${certificateConfig.nameX ?? 36}%`,
+                            top: `${certificateConfig.nameY ?? 46}%`,
+                            fontFamily: 'serif',
+                            fontSize: `clamp(14px, 2.7vw, ${(certificateConfig.nameFontSize || 30)}px)`,
+                            fontWeight: 700,
+                            color: certificateConfig.nameFontColor || '#133E2F',
+                            lineHeight: 1.2,
+                            whiteSpace: 'nowrap',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                          }}
+                        >
+                          Jane Doe (Representative Student)
+                        </div>
+
+                        {/* Course Title (Centered above line 2) */}
+                        <div
+                          className="absolute pointer-events-none transform -translate-x-1/2 -translate-y-1/2 px-2 max-w-[58%] w-[58%] text-center z-10"
+                          style={{
+                            left: `${certificateConfig.titleX ?? 36}%`,
+                            top: `${certificateConfig.titleY ?? 56.6}%`,
+                            fontSize: `clamp(11px, 1.8vw, ${(certificateConfig.titleFontSize || 18)}px)`,
+                            fontWeight: 700,
+                            color: certificateConfig.titleFontColor || '#163A2B',
+                            lineHeight: 1.25,
+                          }}
+                        >
+                          {title || 'Applied AI Engineering & Large Language Models'}
+                        </div>
+
+                        {/* Date of Completion (Directly above DATE OF COMPLETION line) */}
+                        <div
+                          className="absolute pointer-events-none transform -translate-x-1/2 -translate-y-1/2 text-center max-w-[24%] w-[24%] z-10"
+                          style={{
+                            left: `${certificateConfig.dateX ?? 19.7}%`,
+                            top: `${certificateConfig.dateY ?? 76.5}%`,
+                            fontSize: `clamp(8.5px, 1.25vw, ${(certificateConfig.dateFontSize || 13)}px)`,
+                            fontWeight: 600,
+                            color: certificateConfig.dateFontColor || '#1E3A2F',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          October 24, 2026
+                        </div>
+
+                        {/* Certificate ID (Directly above CERTIFICATE ID line) */}
+                        <div
+                          className="absolute pointer-events-none transform -translate-x-1/2 -translate-y-1/2 text-center font-mono max-w-[24%] w-[24%] z-10"
+                          style={{
+                            left: `${certificateConfig.codeX ?? 49.1}%`,
+                            top: `${certificateConfig.codeY ?? 76.5}%`,
+                            fontSize: `clamp(8px, 1.15vw, ${(certificateConfig.codeFontSize || 12)}px)`,
+                            fontWeight: 700,
+                            color: certificateConfig.codeFontColor || '#1E3A2F',
+                            letterSpacing: '0.06em',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          FA-CERT-SAMPLE01
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               )}
 

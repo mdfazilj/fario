@@ -90,14 +90,17 @@ export default function CourseSidebar({
   const {
     activePhaseSlug: contextActivePhase,
     activeTopicSlug: contextActiveTopic,
+    activeSubtopicSlug: contextActiveSubtopic,
     expandedPhases: contextExpandedPhases,
     expandedTopics: contextExpandedTopics,
     selectPhase,
     selectTopic,
+    selectSubtopic,
     togglePhaseExpand,
     toggleTopicExpand,
     isPhaseActive,
     isTopicActive,
+    isSubtopicActive,
   } = useCourseNavigation();
 
   // Filter out any unpublished or draft phases
@@ -116,13 +119,52 @@ export default function CourseSidebar({
   let routeTopicSlug = propActiveTopic || '';
   let routeSubtopicSlug = propActiveSubtopic || '';
 
-  if (!routePhaseSlug && pathname.startsWith(coursePrefix) && !isOverview && !isCertificate) {
+  if (pathname.startsWith(coursePrefix) && !isOverview && !isCertificate && !isFinalAssessment) {
     const remainder = pathname.slice(coursePrefix.length).replace(/^\//, '');
     const segments = remainder.split('/').filter(Boolean);
-    if (segments[0]) routePhaseSlug = segments[0];
-    if (segments[1]) routeTopicSlug = segments[1];
-    if (segments[2]) routeSubtopicSlug = segments[2];
+    if (!routePhaseSlug && segments[0]) routePhaseSlug = segments[0];
+    if (!routeTopicSlug && segments[1]) routeTopicSlug = segments[1];
+    if (!routeSubtopicSlug && segments[2]) routeSubtopicSlug = segments[2];
   }
+
+  // Track user-clicked subtopic for instantaneous active highlight feedback
+  const [selectedSubtopic, setSelectedSubtopic] = useState<{
+    phaseSlug: string;
+    topicSlug: string;
+    subtopicSlug: string;
+  } | null>(() => {
+    if (routeSubtopicSlug && routeTopicSlug && routePhaseSlug) {
+      return {
+        phaseSlug: routePhaseSlug,
+        topicSlug: routeTopicSlug,
+        subtopicSlug: routeSubtopicSlug,
+      };
+    }
+    return null;
+  });
+
+  // Effective active slugs:
+  // Route URL parameters take absolute priority while viewing an active route.
+  // Clicked state provides zero-latency updates upon clicking.
+  // Context state provides overview and global selection fallback.
+  const currentSubtopicSlug =
+    routeSubtopicSlug ||
+    selectedSubtopic?.subtopicSlug ||
+    contextActiveSubtopic ||
+    '';
+
+  const currentTopicSlug =
+    routeTopicSlug ||
+    selectedSubtopic?.topicSlug ||
+    contextActiveTopic ||
+    '';
+
+  const currentPhaseSlug =
+    routePhaseSlug ||
+    selectedSubtopic?.phaseSlug ||
+    contextActivePhase ||
+    (isOverview ? validPhases[0]?.slug : '') ||
+    '';
 
   // Fallback local expanded state if used without provider
   const [localExpandedPhases, setLocalExpandedPhases] = useState<Record<string, boolean>>(() => {
@@ -156,31 +198,80 @@ export default function CourseSidebar({
         [routeTopicSlug]: true,
       }));
     }
+    if (routeSubtopicSlug && routeTopicSlug && routePhaseSlug) {
+      setSelectedSubtopic({
+        phaseSlug: routePhaseSlug,
+        topicSlug: routeTopicSlug,
+        subtopicSlug: routeSubtopicSlug,
+      });
+    } else if (routeTopicSlug && routePhaseSlug) {
+      setSelectedSubtopic({
+        phaseSlug: routePhaseSlug,
+        topicSlug: routeTopicSlug,
+        subtopicSlug: '',
+      });
+    }
     setMobileOpen(false);
   }, [routePhaseSlug, routeTopicSlug, routeSubtopicSlug]);
 
   const handleTogglePhase = (phaseSlug: string) => {
     togglePhaseExpand(phaseSlug);
-    selectPhase(phaseSlug);
-    setLocalExpandedPhases((prev) => ({
-      ...prev,
-      [phaseSlug]: !prev[phaseSlug],
-    }));
-    if (!isOverview) {
-      router.push(`/courses/${courseSlug}?phase=${phaseSlug}`);
+    setLocalExpandedPhases((prev) => {
+      const current =
+        prev[phaseSlug] !== undefined
+          ? prev[phaseSlug]
+          : contextExpandedPhases[phaseSlug] !== undefined
+          ? contextExpandedPhases[phaseSlug]
+          : phaseSlug === currentPhaseSlug;
+      return {
+        ...prev,
+        [phaseSlug]: !current,
+      };
+    });
+    if (isOverview) {
+      selectPhase(phaseSlug);
     }
   };
 
   const handleToggleTopic = (phaseSlug: string, topicSlug: string) => {
     toggleTopicExpand(topicSlug);
-    selectTopic(phaseSlug, topicSlug);
-    setLocalExpandedTopics((prev) => ({
-      ...prev,
-      [topicSlug]: !prev[topicSlug],
-    }));
-    if (!isOverview) {
-      router.push(`/courses/${courseSlug}?phase=${phaseSlug}&topic=${topicSlug}`);
+    setLocalExpandedTopics((prev) => {
+      const current =
+        prev[topicSlug] !== undefined
+          ? prev[topicSlug]
+          : contextExpandedTopics[topicSlug] !== undefined
+          ? contextExpandedTopics[topicSlug]
+          : (phaseSlug === currentPhaseSlug && topicSlug === currentTopicSlug);
+      return {
+        ...prev,
+        [topicSlug]: !current,
+      };
+    });
+    if (isOverview) {
+      selectTopic(phaseSlug, topicSlug);
     }
+  };
+
+  const handleSelectSubtopic = (phaseSlug: string, topicSlug: string, subtopicSlug: string) => {
+    setSelectedSubtopic({
+      phaseSlug,
+      topicSlug,
+      subtopicSlug,
+    });
+    selectSubtopic(phaseSlug, topicSlug, subtopicSlug);
+    setLocalExpandedPhases((prev) => ({ ...prev, [phaseSlug]: true }));
+    setLocalExpandedTopics((prev) => ({ ...prev, [topicSlug]: true }));
+  };
+
+  const handleSelectTopicDirect = (phaseSlug: string, topicSlug: string) => {
+    setSelectedSubtopic({
+      phaseSlug,
+      topicSlug,
+      subtopicSlug: '',
+    });
+    selectTopic(phaseSlug, topicSlug);
+    setLocalExpandedPhases((prev) => ({ ...prev, [phaseSlug]: true }));
+    setLocalExpandedTopics((prev) => ({ ...prev, [topicSlug]: true }));
   };
 
   const sidebarContent = (
@@ -232,12 +323,13 @@ export default function CourseSidebar({
           ) : (
             <div className="space-y-2">
               {validPhases.map((phase, pIdx) => {
+                const isCurrentPhase = phase.slug === currentPhaseSlug;
                 const isPhaseExpanded =
-                  contextExpandedPhases[phase.slug] !== undefined
+                  localExpandedPhases[phase.slug] !== undefined
+                    ? !!localExpandedPhases[phase.slug]
+                    : contextExpandedPhases[phase.slug] !== undefined
                     ? !!contextExpandedPhases[phase.slug]
-                    : !!localExpandedPhases[phase.slug];
-                const isCurrentPhase =
-                  isPhaseActive(phase.slug) || (routePhaseSlug ? routePhaseSlug === phase.slug : false);
+                    : isCurrentPhase;
                 const isPhasePassed = completedPhases.includes(phase.slug) || completedPhases.includes(phase.id);
                 const validTopics = (phase.topics || []).filter(
                   (t) => t.title && t.title.trim().length > 0 && t.status !== 'draft'
@@ -248,17 +340,17 @@ export default function CourseSidebar({
                     key={phase.id || phase.slug}
                     className={`rounded-control border transition-all overflow-hidden ${
                       isCurrentPhase
-                        ? 'border-2 border-[var(--evergreen)] bg-[var(--mint)]/20 shadow-xs ring-1 ring-[var(--evergreen)]/30'
+                        ? 'border-2 border-[var(--evergreen)] bg-[var(--paper)] shadow-xs ring-1 ring-[var(--evergreen)]/30'
                         : 'border-[var(--hairline)] bg-[var(--daylight)]/40 hover:border-[var(--evergreen)]/40'
                     }`}
                   >
                     {/* PHASE HEADER BUTTON (Clicking toggles topic expansion & highlights active phase) */}
-                    <div className="flex items-center justify-between bg-[var(--paper-warm)]">
+                    <div className={`flex items-center justify-between ${isCurrentPhase ? 'bg-[var(--evergreen)]' : 'bg-[var(--paper-warm)]'}`}>
                       <button
                         type="button"
                         onClick={() => handleTogglePhase(phase.slug)}
                         className={`w-full text-left p-3 flex items-center justify-between gap-2 transition-colors cursor-pointer ${
-                          isCurrentPhase ? 'bg-[var(--mint)]/40' : 'hover:bg-[var(--daylight)]'
+                          isCurrentPhase ? 'bg-[var(--evergreen)] text-white shadow-xs' : 'hover:bg-[var(--daylight)] text-[var(--ink)]'
                         }`}
                         aria-expanded={isPhaseExpanded}
                         aria-current={isCurrentPhase ? 'true' : 'false'}
@@ -267,29 +359,29 @@ export default function CourseSidebar({
                           <div className="flex items-center gap-1.5">
                             <span
                               className={`text-[10px] font-mono font-bold uppercase tracking-wider ${
-                                isCurrentPhase ? 'text-[var(--evergreen)]' : 'text-[var(--slate)]'
+                                isCurrentPhase ? 'text-white/90 font-extrabold' : 'text-[var(--slate)]'
                               }`}
                             >
                               Phase {pIdx + 1}
                             </span>
                             {isPhasePassed && (
-                              <CheckCircle2 className="w-3 h-3 text-[var(--evergreen)] shrink-0" />
+                              <CheckCircle2 className={`w-3 h-3 shrink-0 ${isCurrentPhase ? 'text-white' : 'text-[var(--evergreen)]'}`} />
                             )}
                           </div>
                           <h4
                             className={`font-display text-xs sm:text-sm font-bold tracking-tight leading-snug truncate ${
-                              isCurrentPhase ? 'text-[var(--evergreen)] font-extrabold' : 'text-[var(--ink)]'
+                              isCurrentPhase ? 'text-white font-extrabold' : 'text-[var(--ink)]'
                             }`}
                           >
                             {phase.title}
                           </h4>
                         </div>
 
-                        <div className="shrink-0 text-[var(--slate)] p-1">
+                        <div className={`shrink-0 p-1 ${isCurrentPhase ? 'text-white' : 'text-[var(--slate)]'}`}>
                           {isPhaseExpanded ? (
-                            <ChevronDown className="w-4 h-4 text-[var(--evergreen)]" />
+                            <ChevronDown className={`w-4 h-4 ${isCurrentPhase ? 'text-white' : 'text-[var(--evergreen)]'}`} />
                           ) : (
-                            <ChevronRight className="w-4 h-4" />
+                            <ChevronRight className={`w-4 h-4 ${isCurrentPhase ? 'text-white' : ''}`} />
                           )}
                         </div>
                       </button>
@@ -304,26 +396,26 @@ export default function CourseSidebar({
                           </div>
                         ) : (
                           validTopics.map((topic, tIdx) => {
-                            const isCurrentTopic =
-                              isTopicActive(topic.slug, phase.slug) ||
-                              (isCurrentPhase && routeTopicSlug === topic.slug);
+                            const isCurrentTopic = isCurrentPhase && topic.slug === currentTopicSlug;
                             const validSubtopics = (topic.subtopics || []).filter(
                               (st) => st.title && st.title.trim().length > 0 && st.status !== 'draft'
                             );
                             const hasSubtopics = validSubtopics.length > 0;
                             const isTopicExpanded =
-                              contextExpandedTopics[topic.slug] !== undefined
+                              localExpandedTopics[topic.slug] !== undefined
+                                ? !!localExpandedTopics[topic.slug]
+                                : contextExpandedTopics[topic.slug] !== undefined
                                 ? !!contextExpandedTopics[topic.slug]
-                                : !!localExpandedTopics[topic.slug];
+                                : isCurrentTopic;
 
                             // Case A: Topic has subtopics -> expand/collapse subtopics
                             if (hasSubtopics) {
                               return (
                                 <div
                                   key={topic.id || topic.slug}
-                                  className={`rounded border overflow-hidden ${
+                                  className={`rounded border overflow-hidden transition-all ${
                                     isCurrentTopic
-                                      ? 'border-2 border-[var(--evergreen)] bg-[var(--mint)] shadow-xs ring-1 ring-[var(--evergreen)]/30'
+                                      ? 'border border-[var(--evergreen)] shadow-xs'
                                       : 'border-[var(--hairline)]/70 bg-[var(--daylight)]/30 hover:border-[var(--evergreen)]/40'
                                   }`}
                                 >
@@ -334,20 +426,20 @@ export default function CourseSidebar({
                                       onClick={() => handleToggleTopic(phase.slug, topic.slug)}
                                       className={`w-full text-left px-2.5 py-2 flex items-center justify-between gap-1.5 transition-colors cursor-pointer ${
                                         isCurrentTopic
-                                          ? 'font-bold text-[var(--evergreen)] bg-[var(--mint)]/60'
+                                          ? 'bg-[var(--evergreen)] text-white font-bold shadow-xs'
                                           : 'font-medium text-[var(--ink)] hover:bg-[var(--paper-warm)]/70'
                                       }`}
                                       aria-expanded={isTopicExpanded}
                                       aria-current={isCurrentTopic ? 'true' : 'false'}
                                     >
-                                      <span className="font-display text-xs leading-snug truncate">
+                                      <span className={`font-display text-xs leading-snug truncate ${isCurrentTopic ? 'text-white font-bold' : ''}`}>
                                         {tIdx + 1}. {topic.title}
                                       </span>
-                                      <div className="shrink-0 text-[var(--slate)]">
+                                      <div className={`shrink-0 ${isCurrentTopic ? 'text-white' : 'text-[var(--slate)]'}`}>
                                         {isTopicExpanded ? (
-                                          <ChevronDown className="w-3.5 h-3.5 text-[var(--evergreen)]" />
+                                          <ChevronDown className={`w-3.5 h-3.5 ${isCurrentTopic ? 'text-white' : 'text-[var(--evergreen)]'}`} />
                                         ) : (
-                                          <ChevronRight className="w-3.5 h-3.5" />
+                                          <ChevronRight className={`w-3.5 h-3.5 ${isCurrentTopic ? 'text-white' : ''}`} />
                                         )}
                                       </div>
                                     </button>
@@ -358,7 +450,7 @@ export default function CourseSidebar({
                                     <div className="border-t border-[var(--hairline)]/40 bg-[var(--paper)] py-1 divide-y divide-[var(--hairline)]/20">
                                       {validSubtopics.map((subtopic) => {
                                         const isCurrentSubtopic =
-                                          isCurrentTopic && routeSubtopicSlug === subtopic.slug;
+                                          isCurrentTopic && subtopic.slug === currentSubtopicSlug;
                                         const isCompleted =
                                           completedLessons.includes(subtopic.slug) ||
                                           completedLessons.includes(subtopic.id);
@@ -367,29 +459,30 @@ export default function CourseSidebar({
                                           <Link
                                             key={subtopic.id || subtopic.slug}
                                             href={`/courses/${courseSlug}/${phase.slug}/${topic.slug}/${subtopic.slug}`}
-                                            onClick={() => selectTopic(phase.slug, topic.slug)}
+                                            onClick={() => handleSelectSubtopic(phase.slug, topic.slug, subtopic.slug)}
                                             className={`px-3 py-1.5 flex items-center justify-between text-xs transition-colors ${
                                               isCurrentSubtopic
-                                                ? 'bg-[var(--mint)] text-[var(--evergreen)] font-bold border-l-2 border-[var(--evergreen)]'
+                                                ? 'bg-[var(--evergreen)] text-white font-bold shadow-xs'
                                                 : 'text-[var(--slate)] hover:text-[var(--ink)] hover:bg-[var(--paper-warm)]/50'
                                             }`}
+                                            aria-current={isCurrentSubtopic ? 'true' : 'false'}
                                           >
                                             <div className="flex items-center gap-2 truncate pr-2">
                                               <span
                                                 className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                                                   isCurrentSubtopic
-                                                    ? 'bg-[var(--evergreen)] ring-2 ring-[var(--evergreen)]/30'
+                                                    ? 'bg-white ring-2 ring-white/40'
                                                     : isCompleted
                                                     ? 'bg-[var(--evergreen)]'
                                                     : 'bg-[var(--hairline)]'
                                                 }`}
                                               />
-                                              <span className="truncate leading-tight">
+                                              <span className={`truncate leading-tight ${isCurrentSubtopic ? 'text-white font-bold' : ''}`}>
                                                 {subtopic.title}
                                               </span>
                                             </div>
                                             {isCompleted && (
-                                              <CheckCircle2 className="w-3 h-3 text-[var(--evergreen)] shrink-0 opacity-80" />
+                                              <CheckCircle2 className={`w-3 h-3 shrink-0 ${isCurrentSubtopic ? 'text-white' : 'text-[var(--evergreen)]'} opacity-90`} />
                                             )}
                                           </Link>
                                         );
@@ -402,7 +495,7 @@ export default function CourseSidebar({
 
                             // Case B: Topic has NO subtopics -> direct lesson link!
                             const isCurrentActiveTopic =
-                              isCurrentTopic && !routeSubtopicSlug;
+                              isCurrentTopic && !currentSubtopicSlug;
                             const isCompleted =
                               completedLessons.includes(topic.slug) ||
                               completedLessons.includes(topic.id);
@@ -411,18 +504,19 @@ export default function CourseSidebar({
                               <Link
                                 key={topic.id || topic.slug}
                                 href={`/courses/${courseSlug}/${phase.slug}/${topic.slug}`}
-                                onClick={() => selectTopic(phase.slug, topic.slug)}
+                                onClick={() => handleSelectTopicDirect(phase.slug, topic.slug)}
                                 className={`px-2.5 py-2 rounded border flex items-center justify-between text-xs transition-colors ${
                                   isCurrentActiveTopic
-                                    ? 'bg-[var(--mint)] text-[var(--evergreen)] font-extrabold border-2 border-[var(--evergreen)] shadow-xs ring-1 ring-[var(--evergreen)]/30'
+                                    ? 'bg-[var(--evergreen)] text-white font-bold border border-[var(--evergreen)] shadow-xs'
                                     : 'border-[var(--hairline)]/70 bg-[var(--paper)] text-[var(--ink)] hover:bg-[var(--paper-warm)]/60 hover:border-[var(--evergreen)]/40'
                                 }`}
+                                aria-current={isCurrentActiveTopic ? 'true' : 'false'}
                               >
-                                <span className="font-display font-medium leading-snug truncate pr-2">
+                                <span className={`font-display font-medium leading-snug truncate pr-2 ${isCurrentActiveTopic ? 'text-white font-bold' : ''}`}>
                                   {tIdx + 1}. {topic.title}
                                 </span>
                                 {isCompleted && (
-                                  <CheckCircle2 className="w-3 h-3 text-[var(--evergreen)] shrink-0" />
+                                  <CheckCircle2 className={`w-3 h-3 shrink-0 ${isCurrentActiveTopic ? 'text-white' : 'text-[var(--evergreen)]'}`} />
                                 )}
                               </Link>
                             );

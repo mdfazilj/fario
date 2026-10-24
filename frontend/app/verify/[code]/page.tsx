@@ -1,6 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { prisma } from '@/lib/db';
+import CertificateViewer, { CertificateConfig, DEFAULT_CERTIFICATE_CONFIG } from '@/components/courses/CertificateViewer';
 import {
   ShieldCheck,
   XCircle,
@@ -34,15 +35,26 @@ export default async function CertificateVerificationPage({ params }: VerifyPage
   });
 
   const formattedDate = cert
-    ? new Date(cert.completionDate).toLocaleDateString('en-GB', {
-        day: 'numeric',
+    ? new Date(cert.completionDate).toLocaleDateString('en-US', {
         month: 'long',
+        day: 'numeric',
         year: 'numeric',
       })
     : '';
 
+  // Parse config snapshot or fallback to default
+  let certConfig: CertificateConfig = DEFAULT_CERTIFICATE_CONFIG;
+  if (cert?.configSnapshot) {
+    try {
+      const parsed = typeof cert.configSnapshot === 'string'
+        ? JSON.parse(cert.configSnapshot)
+        : cert.configSnapshot;
+      certConfig = { ...DEFAULT_CERTIFICATE_CONFIG, ...parsed };
+    } catch {}
+  }
+
   return (
-    <div className="w-full max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-20 space-y-8">
+    <div className="w-full max-w-4xl mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-8">
       {/* Brand Header */}
       <div className="text-center space-y-2">
         <Link href="/" className="font-display font-black text-2xl tracking-tight text-[var(--ink)]">
@@ -54,8 +66,21 @@ export default async function CertificateVerificationPage({ params }: VerifyPage
       </div>
 
       {cert ? (
-        /* VALID CERTIFICATE CARD */
-        <div className="card-tactile p-6 sm:p-10 bg-[var(--paper)] border-2 border-[var(--evergreen)]/30 rounded-panel shadow-card space-y-8 animate-in fade-in duration-200">
+        <div className="space-y-8 animate-in fade-in duration-200">
+          {/* Official Visual Certificate Display */}
+          <CertificateViewer
+            certificateCode={cert.certificateCode}
+            studentName={cert.studentName}
+            courseTitle={cert.courseTitle || cert.course?.title || 'FAIRO Specialization'}
+            courseSlug={cert.course?.slug || ''}
+            completionDate={cert.completionDate.toISOString()}
+            templateUrl={cert.templateUrl || '/uploads/certificate-template.png'}
+            config={certConfig}
+            showBackLink={false}
+          />
+
+          {/* VALID CERTIFICATE REGISTRY METADATA */}
+          <div className="card-tactile p-6 sm:p-8 bg-[var(--paper)] border-2 border-[var(--evergreen)]/30 rounded-panel shadow-card space-y-6">
           {/* Status Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--hairline)] pb-6">
             <div className="flex items-center gap-3">
@@ -108,7 +133,7 @@ export default async function CertificateVerificationPage({ params }: VerifyPage
                 <span>Course Title &amp; Curriculum</span>
               </div>
               <p className="font-display font-bold text-base text-[var(--ink)]">
-                {cert.course?.title || 'FAIRO Specialization'}
+                {cert.courseTitle || cert.course?.title || 'FAIRO Specialization'}
               </p>
               {cert.course?.shortDescription && (
                 <p className="text-xs text-[var(--slate)] pt-1 leading-relaxed">
@@ -154,6 +179,7 @@ export default async function CertificateVerificationPage({ params }: VerifyPage
             )}
           </div>
         </div>
+      </div>
       ) : (
         /* INVALID CERTIFICATE CARD */
         <div className="card-tactile p-8 sm:p-12 bg-[var(--paper)] border-2 border-rose-200 rounded-panel text-center space-y-5 shadow-card">
